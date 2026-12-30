@@ -227,4 +227,5 @@ The repository's default `Web.config` uses LocalDB and contains no production se
 **Satya Prakash**
 
 - GitHub: [@satayaprakash720](https://github.com/satayaprakash720)
+- Telegram: [@Harry_6600](https://t.me/Harry_6600)
 - Live demo: <http://nationalwasteexchange.tryasp.net>
