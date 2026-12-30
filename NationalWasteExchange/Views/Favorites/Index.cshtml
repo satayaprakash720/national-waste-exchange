@@ -1,0 +1,30 @@
+﻿@model IEnumerable<NationalWasteExchange.ViewModels.WasteListingItem>
+
+@{
+    ViewBag.Title = Localization.L("Saved Materials");
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    if (string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+    }
+}
+
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Saved Materials")</h3>
+        <p class="text-muted mb-0">@Localization.L("Listings you bookmarked for later.")</p>
+    </div>
+    <a href="@Url.Action("Index", "Home", new { browse = true })" class="btn btn-outline-secondary">
+        <i class="bi bi-search me-1"></i>@Localization.L("Browse Marketplace")
+    </a>
+</div>
+
+<div class="row g-4">
+    @Html.Partial("~/Views/Home/_ListingCards.cshtml", Model)
+</div>

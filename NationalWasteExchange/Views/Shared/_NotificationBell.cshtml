@@ -1,0 +1,44 @@
+@using NationalWasteExchange.Data
+@using NationalWasteExchange.Helpers
+@{
+    int bellUserId = 0;
+    int bellCount = 0;
+    string bellRole = Session["Role"] != null ? Session["Role"].ToString() : "";
+    // The bell now opens the user's dashboard (the Notifications page was removed).
+    string bellHref = Url.Action("Index", "Home");
+    if (string.Equals(bellRole, "Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        bellHref = Url.Action("Dashboard", "Admin");
+    }
+    else if (string.Equals(bellRole, "Producer", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(bellRole, "Home", StringComparison.OrdinalIgnoreCase))
+    {
+        bellHref = Url.Action("Index", "WasteProducer");
+    }
+    else if (string.Equals(bellRole, "Recycler", StringComparison.OrdinalIgnoreCase))
+    {
+        bellHref = Url.Action("Index", "Recycler");
+    }
+    if (Session["UserId"] != null && int.TryParse(Session["UserId"].ToString(), out bellUserId))
+    {
+        using (var bellDb = new ApplicationDbContext())
+        {
+            // The nav bell mirrors the dashboard sidebar: it shows the combined total
+            // of every notification badge on the current dashboard (orders + messages...).
+            var bellCounts = DashboardNotificationHelper.Build(bellDb, bellUserId, bellRole);
+            bellCount = DashboardNotificationHelper.Total(bellCounts, bellRole);
+        }
+    }
+}
+@if (bellUserId > 0)
+{
+    @* Clicking the bell opens the user's dashboard. *@
+    <a href="@bellHref"
+       class="nwe-bell position-relative d-inline-flex align-items-center justify-content-center text-white text-decoration-none me-lg-3"
+       title="@Localization.L("Dashboard")" aria-label="@Localization.L("Dashboard")">
+        <i class="bi bi-bell-fill" style="font-size:20px;"></i>
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+              data-bell-badge
+              style="font-size:10px;@(bellCount > 0 ? "" : " display:none;")">@(bellCount > 99 ? "99+" : bellCount.ToString())</span>
+    </a>
+}

@@ -1,0 +1,386 @@
+@model NationalWasteExchange.ViewModels.RegisterViewModel
+
+@{
+    ViewBag.Title = Localization.L("Create Your Account");
+    ViewBag.NoIndex = true;
+}
+
+<style>
+    html {
+        min-height: 100%;
+        background-color: #e9edea !important;
+        background-image:
+            radial-gradient(900px 520px at 10% 0%, rgba(255, 255, 255, .9), transparent 62%),
+            radial-gradient(760px 460px at 100% 6%, rgba(25, 169, 104, .10), transparent 68%),
+            linear-gradient(180deg, #eef3ef 0%, #e9edea 48%, #e6ece8 100%) !important;
+    }
+
+    body {
+        background: transparent !important;
+        background-image: none !important;
+        background-color: transparent !important;
+    }
+</style>
+
+<link rel="stylesheet" href="@Url.Content("~/Content/vendor/leaflet/leaflet.css")" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card-custom p-3 p-sm-4 p-md-5">
+            <div class="mb-4 text-center text-sm-start">
+                <span class="badge px-3 py-2 fs-6 mb-2 text-white" style="background-color: var(--eco-primary);">@Localization.L("Member Onboarding")</span>
+                <h1 class="h2 fw-bold mb-1">@Localization.L("Create Your Account")</h1>
+                </div>
+
+            @using (Html.BeginForm("Register", "Account", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+                <div class="row g-3 g-md-4">
+                    <!-- Account Credentials -->
+                    <div class="col-12 col-md-6 border-end-md">
+                        <h5 class="fw-bold mb-3" style="color: var(--eco-primary);">@Localization.L("1. Account")</h5>
+
+
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">@Localization.L("Account Role")</label>
+                            @Html.DropDownListFor(m => m.Role, new List<SelectListItem>
+                            {
+                                new SelectListItem { Text = Localization.L("Waste Producer (Factory/Business)"), Value = "Producer" },
+                                new SelectListItem { Text = Localization.L("Home Waste Producer (Household)"), Value = "Home" },
+                                new SelectListItem { Text = Localization.L("Waste Recycler / Collector"), Value = "Recycler" }
+                            }, Localization.L("-- Select Role --"), new { @class = "form-select", id = "Role" })
+                            @Html.ValidationMessageFor(m => m.Role, "", new { @class = "text-danger small" })
+                        </div>
+
+
+
+
+                        <div class="mb-3">
+                            <label for="FullName" class="form-label fw-semibold">@Localization.L("Full Name") <span class="text-danger">*</span></label>
+                            @Html.TextBoxFor(m => m.FullName, new { @class = "form-control", placeholder = Localization.L("John Doe") })
+                            @Html.ValidationMessageFor(m => m.FullName, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Email" class="form-label fw-semibold">@Localization.L("Email Address") <span class="text-danger">*</span></label>
+                            @Html.TextBoxFor(m => m.Email, new { @class = "form-control", placeholder = Localization.L("corporate@company.com") })
+                            @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="PhoneNumber" class="form-label fw-semibold">@Localization.L("Phone Number") <span class="text-danger">*</span></label>
+                            @Html.TextBoxFor(m => m.PhoneNumber, new { @class = "form-control", placeholder = "098765432112" })
+                            @Html.ValidationMessageFor(m => m.PhoneNumber, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Password" class="form-label fw-semibold">@Localization.L("Password") <span class="text-danger">*</span></label>
+                            @Html.PasswordFor(m => m.Password, new { @class = "form-control", placeholder = ". . . . . . . ." })
+                            @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ConfirmPassword" class="form-label fw-semibold">@Localization.L("Confirm Password") <span class="text-danger">*</span></label>
+                            @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control", placeholder = ". . . . . . . ." })
+                            @Html.ValidationMessageFor(m => m.ConfirmPassword, "", new { @class = "text-danger small" })
+                        </div>
+
+                     
+                    </div>
+
+                    <!-- Business Profile Details -->
+                    <div id="businessSection" class="col-12 col-md-6 mt-4 mt-md-0">
+                        <h5 class="fw-bold mb-3" style="color: var(--eco-primary);">@Localization.L("2. Profile & Location")</h5>
+
+                        <div id="companyFields">
+                        <div class="mb-3">
+                            <label for="BusinessName" class="form-label fw-semibold">@Localization.L("Business Name")</label>
+                            @Html.TextBoxFor(m => m.BusinessName, new { @class = "form-control", placeholder = Localization.L("Company Name Ltd.") })
+                            @Html.ValidationMessageFor(m => m.BusinessName, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="RegistrationNumber" class="form-label fw-semibold">@Localization.L("Registration Number")</label>
+                            @Html.TextBoxFor(m => m.RegistrationNumber, new { @class = "form-control", placeholder = Localization.L("REG-99201") })
+                            @Html.ValidationMessageFor(m => m.RegistrationNumber, "", new { @class = "text-danger small" })
+                        </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Address" class="form-label fw-semibold">@Localization.L("Address")</label>
+                            @Html.TextBoxFor(m => m.Address, new { @class = "form-control", placeholder = Localization.L("123 Industrial Zone Road"), id = "Address" })
+                            @Html.ValidationMessageFor(m => m.Address, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="City" class="form-label fw-semibold">@Localization.L("City")</label>
+                            @Html.TextBoxFor(m => m.City, new { @class = "form-control", placeholder = Localization.L("Industrial District"), id = "City" })
+                            @Html.ValidationMessageFor(m => m.City, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Region" class="form-label fw-semibold">@Localization.L("Region")</label>
+                            @Html.TextBoxFor(m => m.Region, new { @class = "form-control", placeholder = Localization.L("State / Province"), id = "Region" })
+                            @Html.ValidationMessageFor(m => m.Region, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">@Localization.L("Your Location") <span class="text-danger">*</span></label>
+                            <p class="text-muted small mb-2">@Localization.L("Click the map to pin your location. Address, City and Region auto-fill.")</p>
+                            @Html.HiddenFor(m => m.Latitude, new { id = "Latitude" })
+                            @Html.HiddenFor(m => m.Longitude, new { id = "Longitude" })
+                            <div id="regMap" style="height:260px;border-radius:10px;border:1px solid #dce7e1;z-index:1;position:relative;"></div>
+                            <span id="regPinStatus" class="small mt-2 d-inline-block text-muted"><i class="bi bi-geo-alt"></i> @Localization.L("Not pinned yet. Click a spot on the map.")</span>
+                            @Html.ValidationMessageFor(m => m.Latitude, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <!-- Home Waste (Household) notice - only visible when role = Home -->
+                    <div id="homeInfo" class="col-12 d-none">
+                        <div class="alert alert-success border-0 d-flex align-items-start gap-3">
+                            <i class="bi bi-house-heart-fill fs-4 flex-shrink-0" style="color: var(--eco-primary);"></i>
+                            <div>
+                                <strong class="d-block">@Localization.L("Home Waste Registration")</strong>
+                                <span>@Localization.L("No company details needed. Just enter your name, email, phone, password and pin your home location on the map, then start listing your household waste for pickup by local recyclers.")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between mt-4 pt-3 border-top gap-3">
+                    <span style="color: var(--eco-text-muted);" class="text-center text-sm-start">
+                        @Localization.L("Already registered?") <a href="@Url.Action("Login", "Account")" class="fw-bold text-decoration-none" style="color: var(--eco-primary);">@Localization.L("Log In")</a>
+                    </span>
+                    <button type="submit" class="btn btn-eco-accent w-100 w-sm-auto">@Localization.L("Complete Registration")</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script src="@Url.Content("~/Content/vendor/leaflet/leaflet.js")"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var latInput = document.getElementById('Latitude');
+    var lngInput = document.getElementById('Longitude');
+    var statusEl = document.getElementById('regPinStatus');
+    var addressInput = document.getElementById('Address');
+    var cityInput = document.getElementById('City');
+    var regionInput = document.getElementById('Region');
+    var reverseCache = {};
+
+    var map = L.map('regMap', { zoomControl: true }).setView([19.7633, 96.0785], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 18
+    }).addTo(map);
+
+    var marker = null;
+
+    function pin(lat, lng) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng], { draggable: true })
+            .addTo(map)
+            .bindPopup('<strong>Your location</strong><br><small>Drag the pin to fine-tune.</small>')
+            .openPopup();
+        marker.on('dragend', function () {
+            var p = marker.getLatLng();
+            setPin(p.lat, p.lng);
+            reverseGeocode(p.lat, p.lng);
+        });
+        setPin(lat, lng);
+        reverseGeocode(lat, lng);
+    }
+
+    function setPin(lat, lng) {
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
+        statusEl.innerHTML = '<i class="bi bi-geo-alt"></i> Pinned at <strong>' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</strong>. Looking up address...';
+    }
+
+    /* Reverse geocode lat/lng -> Address / City / Region via Nominatim */
+    function reverseGeocode(lat, lng) {
+        var key = lat.toFixed(6) + ',' + lng.toFixed(6);
+        if (reverseCache[key]) { fillAddress(reverseCache[key]); return; }
+
+        fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&addressdetails=1&zoom=18', {
+            headers: { 'Accept-Language': 'en' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (!data || !data.address) {
+                statusEl.innerHTML = '<i class="bi bi-geo-alt"></i> Pinned at <strong>' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</strong>. No address found for this spot.';
+                return;
+            }
+            reverseCache[key] = data.address;
+            fillAddress(data.address);
+        })
+        .catch(function () {
+            statusEl.innerHTML = '<i class="bi bi-geo-alt"></i> Pinned at <strong>' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</strong>. Address lookup failed.';
+        });
+    }
+
+    function fillAddress(a) {
+        var streetParts = [];
+        if (a.house_number) streetParts.push(a.house_number);
+        if (a.road) streetParts.push(a.road);
+        else if (a.pedestrian) streetParts.push(a.pedestrian);
+        else if (a.footway) streetParts.push(a.footway);
+        var street = streetParts.join(' ');
+
+        var region = a.state || a.state_district || a.region || '';
+        var city = a.city || a.town || a.village || a.municipality || a.county || '';
+        var address = street;
+        if (!address) address = a.suburb || a.quarter || a.neighbourhood || a.locality || '';
+
+        if (addressInput && address) addressInput.value = address;
+        if (cityInput && city) cityInput.value = city;
+        if (regionInput && region) regionInput.value = region;
+
+        var parts = [];
+        if (address) parts.push(address);
+        if (city) parts.push(city);
+        if (region) parts.push(region);
+        statusEl.innerHTML = '<i class="bi bi-geo-alt"></i> Pinned at <strong>' + latInput.value + ', ' + lngInput.value + '</strong>.' +
+            '<br><span style="color:#149b61;">Auto-filled: ' + (parts.join(', ') || 'no exact address found') + '</span>';
+    }
+
+    /* Click to place pin */
+    map.on('click', function (e) {
+        pin(e.latlng.lat, e.latlng.lng);
+    });
+});
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var form = document.querySelector("form[action*='Register']");
+        if (!form) return;
+
+        function setState(name, ok, msg) {
+            var input = form.elements[name];
+            var el = document.querySelector('[data-valmsg-for="' + name + '"]');
+            if (!input) return ok;
+            if (ok) {
+                input.classList.remove("is-invalid");
+                input.classList.add("is-valid");
+                if (el) el.textContent = "";
+            } else {
+                input.classList.remove("is-valid");
+                input.classList.add("is-invalid");
+                if (el) el.textContent = msg;
+            }
+            return ok;
+        }
+
+        var validators = {
+                        PhoneNumber: function () {
+                var v = (form.elements.PhoneNumber.value || "").trim();
+                if (!v) return setState("PhoneNumber", false, "@Localization.L("Phone number is required.")");
+                var digits = v.replace(/[^0-9]/g, "");
+                if (digits.length < 7 || digits.length > 15) return setState("PhoneNumber", false, "@Localization.L("Phone number must be 7 to 15 digits, e.g. 098765432112 (no letters).")");
+                return setState("PhoneNumber", true);
+            },
+            Password: function () {
+                var v = form.elements.Password.value || "";
+                if (!v) return setState("Password", false, "@Localization.L("Password is required.")");
+                if (v.length < 6) return setState("Password", false, "@Localization.L("Password must be at least 6 characters long. Add letters and a number.")");
+                if (!/(?=.*[A-Za-z])(?=.*\d)/.test(v)) return setState("Password", false, "@Localization.L("Password must include at least one letter and one number.")");
+                return setState("Password", true);
+            },
+            ConfirmPassword: function () {
+                var v = form.elements.ConfirmPassword.value || "";
+                var p = form.elements.Password.value || "";
+                if (!v) return setState("ConfirmPassword", false, "@Localization.L("Confirm Password is required. Retype your password.")");
+                if (v !== p) return setState("ConfirmPassword", false, "@Localization.L("The two passwords do not match. Type the same password in both boxes.")");
+                return setState("ConfirmPassword", true);
+            },
+            Role: function () {
+                var v = form.elements.Role.value;
+                if (!v || v === "") return setState("Role", false, "@Localization.L("Please choose your account role (Waste Producer, Waste Recycler or Home Waste).")");
+                return setState("Role", true);
+            },
+            BusinessName: function () {
+                if (isHome()) return setState("BusinessName", true);
+                return setState("BusinessName", form.elements.BusinessName.value.trim().length > 0, "@Localization.L("Business Name is required. Enter your registered company name.")");
+            },
+            RegistrationNumber: function () {
+                if (isHome()) return setState("RegistrationNumber", true);
+                return setState("RegistrationNumber", form.elements.RegistrationNumber.value.trim().length > 0, "@Localization.L("Registration Number is required. Enter the number on your company registration.")");
+            },
+            Address: function () {
+                return setState("Address", form.elements.Address.value.trim().length > 0, "@Localization.L("Address is required. Type your street address, or click the map to fill it automatically.")");
+            },
+            City: function () {
+                return setState("City", form.elements.City.value.trim().length > 0, "@Localization.L("City is required. Type your city or town, or click the map to fill it automatically.")");
+            },
+            Region: function () {
+                return setState("Region", form.elements.Region.value.trim().length > 0, "@Localization.L("Region is required. Type your state / region, or click the map to fill it automatically.")");
+            },
+            Latitude: function () {
+                var lat = parseFloat(form.elements.Latitude.value) || 0;
+                var lng = parseFloat(form.elements.Longitude.value) || 0;
+                return setState("Latitude", lat !== 0 && lng !== 0, "@Localization.L("Please pin your location on the map (click inside the map).")");
+            }
+        };
+
+        function isHome() {
+            return form.elements["Role"] && form.elements["Role"].value === "Home";
+        }
+
+        function toggleBusinessSection() {
+            var isHomeRole = isHome();
+            var companyFields = document.getElementById('companyFields');
+            var homeInfo = document.getElementById('homeInfo');
+            if (companyFields) companyFields.classList.toggle('d-none', isHomeRole);
+            if (homeInfo) homeInfo.classList.toggle('d-none', !isHomeRole);
+            if (isHomeRole) {
+                ["BusinessName", "RegistrationNumber"].forEach(function (name) {
+                    var input = form.elements[name];
+                    if (input) { input.classList.remove("is-invalid", "is-valid"); }
+                });
+            }
+        }
+
+        var roleSelect = form.elements["Role"];
+        if (roleSelect) {
+            roleSelect.addEventListener("change", function () {
+                validators.Role();
+                toggleBusinessSection();
+            });
+            toggleBusinessSection();
+        }
+
+        ["Email", "PhoneNumber", "Password", "ConfirmPassword", "Role",
+         "BusinessName", "RegistrationNumber", "Address", "City", "Region", "Latitude"].forEach(function (name) {
+            var input = form.elements[name];
+            if (input) {
+                var evt = input.tagName === "SELECT" ? "change" : "input";
+                input.addEventListener(evt, function () { validators[name](); });
+                input.addEventListener("blur", function () { validators[name](); });
+            }
+        });
+
+        form.addEventListener("submit", function (e) {
+            var names = ["Email", "PhoneNumber", "Password", "ConfirmPassword", "Role",
+                         "Address", "City", "Region", "Latitude"];
+            if (!isHome()) {
+                names = names.concat(["BusinessName", "RegistrationNumber"]);
+            }
+            var firstBad = null;
+            names.forEach(function (name) {
+                if (!validators[name]() && !firstBad) {
+
+                    firstBad = form.elements[name];
+                }
+            });
+            if (firstBad) {
+                e.preventDefault();
+                firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+                firstBad.focus({ preventScroll: true });
+            }
+        });
+    });
+</script>

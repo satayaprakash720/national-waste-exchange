@@ -1,0 +1,439 @@
+@model IEnumerable<NationalWasteExchange.ViewModels.WasteListingItem>
+
+@{
+    ViewBag.Title = Localization.L("Profile");
+    string displayName = ViewBag.DisplayName ?? Localization.L("Producer");
+    string initials = string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1).ToUpper();
+
+    string verificationStatus = Convert.ToString(ViewBag.VerificationStatus);
+    string verificationClass = "";
+    string verificationLabel = "";
+    string verificationIcon = "";
+    switch (verificationStatus)
+    {
+        case "Verified":
+            verificationClass = "is-verified";
+            verificationLabel = "Verified Company";
+            verificationIcon = "bi-patch-check-fill";
+            break;
+        case "Pending":
+            verificationClass = "is-pending";
+            verificationLabel = "Verification Pending";
+            verificationIcon = "bi-hourglass-split";
+            break;
+        case "Rejected":
+            verificationClass = "is-rejected";
+            verificationLabel = "Verification Rejected";
+            verificationIcon = "bi-x-octagon";
+            break;
+        case "Suspended":
+            verificationClass = "is-suspended";
+            verificationLabel = "Verification Suspended";
+            verificationIcon = "bi-slash-circle";
+            break;
+    }
+    // Company verification badges are hidden for now per request. The status
+    // mapping above is kept intact; restore the original expression below
+    // (role check && non-empty label) to show the badges again.
+    // bool showVerificationBadge = string.Equals(Convert.ToString(ViewBag.Role), "Producer", StringComparison.OrdinalIgnoreCase)
+    //     && !string.IsNullOrEmpty(verificationLabel);
+    bool showVerificationBadge = false;
+
+    // Direct "Message" button: signed-in visitors can start a real conversation
+    // with this profile's owner (producer, recycler or administrator).
+    int profileUserId = 0;
+    if (ViewBag.ProfileUserId != null)
+    {
+        int.TryParse(Convert.ToString(ViewBag.ProfileUserId), out profileUserId);
+    }
+    int profileViewerId = 0;
+    if (Session["UserId"] != null)
+    {
+        int.TryParse(Convert.ToString(Session["UserId"]), out profileViewerId);
+    }
+    bool canMessageProfile = profileUserId > 0 && profileViewerId > 0 && profileUserId != profileViewerId;
+}
+<style>
+    /* ==== Matches site-wide palette (#f5f7f6 bg, white cards, #19352b / #19a968 greens) ==== */
+    .tprofile {
+        background: #f5f7f6;
+        min-height: calc(100vh - 120px);
+        color: #17251f;
+        font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+        padding: 16px 0 40px;
+    }
+    /* ---- Cover header ---- */
+    .tprofile-cover {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 26px;
+        width: min(100% - 2rem, 100rem);
+        max-width: none;
+        margin: 0 auto;
+        background: linear-gradient(135deg, #19352b 0%, #1f4a3a 100%);
+        border-radius: 16px;
+        box-shadow: 0 6px 18px rgba(6, 50, 35, 0.25);
+        color: #ffffff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .tprofile-avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #19a968;
+        font-size: 2.6rem;
+        font-weight: 800;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .tprofile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .tprofile-id h1 {
+        font-size: clamp(1.5rem, 2.5vw, 2rem);
+        font-weight: 800;
+        margin: 0;
+        color: #ffffff;
+        line-height: 1.15;
+    }
+
+    .tprofile-biz {
+        font-size: 1rem;
+        color: #b8e6cf;
+        margin: 4px 0 14px;
+        font-weight: 600;
+    }
+
+    /* Company verification badge shown to buyers on the public profile. */
+    .tprofile-verify {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: 8px;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: .76rem;
+        font-weight: 700;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .tprofile-verify.is-verified {
+        background: rgba(72, 213, 151, .16);
+        color: #8ff0bf;
+        box-shadow: inset 0 0 0 1px rgba(72, 213, 151, .5);
+    }
+
+    .tprofile-verify.is-pending {
+        background: rgba(255, 196, 92, .14);
+        color: #ffd98f;
+        box-shadow: inset 0 0 0 1px rgba(255, 196, 92, .45);
+    }
+
+    .tprofile-verify.is-rejected {
+        background: rgba(255, 120, 110, .14);
+        color: #ffb1aa;
+        box-shadow: inset 0 0 0 1px rgba(255, 120, 110, .45);
+    }
+
+    .tprofile-verify.is-suspended {
+        background: rgba(255, 255, 255, .12);
+        color: #d7e3dd;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+    }
+
+    .tprofile-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .tprofile-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+        color: #eaf5ee;
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        padding: 6px 14px;
+    }
+
+    .tprofile-meta span i {
+        color: #48d597;
+    }
+
+    a.tprofile-back {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: #ffffff;
+        color: #19352b;
+        font-weight: 700;
+        padding: 8px 18px;
+        border-radius: 999px;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    a.tprofile-back:hover {
+        background: #19a968;
+        color: #ffffff;
+    }
+
+    /* ---- Stats row ---- */
+    .tprofile-stats {
+        display: flex;
+        gap: 20px;
+        width: min(100% - 2rem, 100rem);
+        max-width: none;
+        margin: 16px auto 0;
+        padding: 0;
+    }
+
+    .tprofile-stats > div {
+        background: #ffffff;
+        border: 1px solid #e6ebe8;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        padding: 14px 28px;
+        text-align: center;
+        min-width: 160px;
+    }
+
+    .tprofile-stats .n {
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1;
+        color: #19a968;
+    }
+
+    .tprofile-stats .l {
+        font-size: 0.72rem;
+        color: #17251f;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        margin-top: 4px;
+    }
+
+    /* ---- Section title ---- */
+    .tprofile-feedbar {
+        padding: 24px 0 8px;
+        width: min(100% - 2rem, 100rem);
+        max-width: none;
+        margin: 0 auto;
+    }
+
+    .tprofile-feedbar h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #17251f;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tprofile-feedbar h2 i {
+        color: #19a968 !important;
+    }
+
+    .tprofile-feedbar .count {
+        background: #1f4a3a;
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 2px 12px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-left: 4px;
+    }
+
+    /* ---- Product grid / cards ---- */
+    .tprofile-grid {
+        padding: 16px 0 48px;
+        width: min(100% - 2rem, 100rem);
+        max-width: none;
+        margin: 0 auto;
+    }
+
+    .tvideo {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1px solid #e6ebe8;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tvideo:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+    }
+
+    .tvideo .tvideo-img-wrap {
+        position: relative;
+        height: 160px;
+        background-color: #e9ecef;
+    }
+
+    .tvideo .tvideo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .tvideo .tvideo-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background-color: #19a968;
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+
+    .tvideo .tvideo-status {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: #ffffff;
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 4px 9px;
+        border-radius: 999px;
+    }
+
+    .tvideo .tvideo-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .tvideo .t-title {
+        font-weight: 700;
+        font-size: 0.98rem;
+        color: #17251f;
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .tvideo .t-price {
+        color: #19a968;
+        font-weight: 800;
+        font-size: 1rem;
+        margin-top: 6px;
+    }
+
+    .tvideo .t-qty {
+        font-size: 0.8rem;
+        color: #66766f;
+        margin-top: 2px;
+    }
+
+    .tprofile-empty {
+        padding: 90px 20px;
+        text-align: center;
+        color: #66766f;
+    }
+
+    .tprofile-empty i {
+        font-size: 3rem;
+        display: block;
+        margin-bottom: 14px;
+        color: #19a968;
+        opacity: 0.7;
+    }
+
+    @@media (max-width: 768px) {
+        .tprofile-cover { flex-direction: column; text-align: center; padding: 24px; padding-top: 56px; }
+        .tprofile-meta { justify-content: center; }
+        a.tprofile-back { position: static; margin: 6px auto 0; }
+        .tprofile-stats { justify-content: center; }
+    }
+</style>
+
+<div class="tprofile">
+
+    <div class="tprofile-cover">
+        <div class="tprofile-avatar">
+            @if (!string.IsNullOrEmpty(ViewBag.ProfileImage))
+            {
+                <img src="@Url.Content(ViewBag.ProfileImage)" alt="@Localization.L("Profile")" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" />
+            }
+            else
+            {
+                @initials
+            }
+        </div>
+        <div class="tprofile-id">
+            <h1>@displayName</h1>
+            <p class="tprofile-biz">
+                @(string.IsNullOrEmpty(ViewBag.BusinessName) ? ViewBag.Role : ViewBag.BusinessName)
+                @if (showVerificationBadge)
+                {
+                    <span class="tprofile-verify @verificationClass"><i class="bi @verificationIcon"></i>@Localization.L(verificationLabel)</span>
+                }
+            </p>
+            <div class="tprofile-meta">
+                @if (!string.IsNullOrEmpty(ViewBag.Location))
+                {
+                    <span><i class="bi bi-geo-alt"></i>@ViewBag.Location</span>
+                }
+                <span><i class="bi bi-telephone"></i>@(ViewBag.Phone ?? "N/A")</span>
+            </div>
+        </div>
+        <a href="@Url.Action("Index", "Home")" class="tprofile-back"><i class="bi bi-arrow-left"></i> @Localization.L("Back")</a>
+    </div>
+
+    <div class="tprofile-stats">
+        <div>
+            <div class="n">@Model.Count()</div>
+            <div class="l"><i class="bi bi-box-seam me-1" style="color:#19a968;"></i>@Localization.L("Total Products")</div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="tprofile-grid">
+            <div class="row g-4">
+                @* Reuse the exact marketplace card design from the main page *@
+                @Html.Partial("_ListingCards", Model)
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="tprofile-empty">
+            <i class="bi bi-box-seam"></i>
+            @Localization.L("This producer has not uploaded any listings yet.")
+        </div>
+    }
+</div>

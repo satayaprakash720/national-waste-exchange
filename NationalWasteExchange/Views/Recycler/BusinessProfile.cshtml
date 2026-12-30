@@ -1,0 +1,474 @@
+﻿@model NationalWasteExchange.Models.BusinessProfile
+
+@{
+    ViewBag.Title = Localization.L("Business Profile");
+    Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+}
+
+<style>
+    .bp-head {
+        margin-bottom: 24px;
+    }
+
+    .bp-title {
+        color: #17251f;
+        font-weight: 800;
+        font-size: 1.4rem;
+        margin: 0 0 3px;
+    }
+
+    .bp-sub {
+        color: #8a9a92;
+        font-size: .86rem;
+        margin: 0;
+    }
+
+    .bp-identity {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 26px;
+    }
+
+    .bp-avatar {
+        flex: 0 0 56px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #e8f1ec;
+        color: #93a99e;
+        font-size: 1.4rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+        .bp-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .bp-identity-body {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .bp-label {
+        display: block;
+        color: #607069;
+        font-size: .76rem;
+        font-weight: 600;
+        margin-bottom: 3px;
+    }
+
+    .bp-req {
+        color: #dc3545;
+    }
+
+    .bp-hint {
+        color: #9fb0a7;
+        font-size: .72rem;
+        margin: 4px 0 0;
+    }
+
+    .bp-upload {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        color: #146c43;
+        font-size: .8rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .bp-upload:hover {
+            color: #0f5132;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+    .bp-form .form-label {
+        color: #607069;
+        font-size: .76rem;
+        font-weight: 600;
+        margin-bottom: 2px;
+    }
+
+    .bp-form .form-control {
+        border: 0;
+        border-bottom: 1px solid #dfe8e3;
+        border-radius: 0;
+        padding: .4rem 0;
+        background: transparent;
+        font-size: .95rem;
+    }
+
+        .bp-form .form-control:focus {
+            border-bottom-color: #198754;
+            box-shadow: none;
+        }
+
+    .bp-section {
+        border-top: 1px solid #edf2ef;
+        margin: 28px 0 14px;
+        padding-top: 22px;
+        color: #8a9a92;
+        font-size: .7rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .bp-map-hint {
+        color: #9fb0a7;
+        font-size: .74rem;
+        margin: 0;
+    }
+
+    .bp-save {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 1px solid #edf2ef;
+    }
+
+        .bp-save .btn {
+            border-radius: 8px;
+            padding: .55rem 1.5rem;
+            font-weight: 600;
+        }
+
+    @@media (max-width: 575px) {
+        .bp-save .btn {
+            width: 100%;
+        }
+    }
+</style>
+<link rel="stylesheet" href="@Url.Content("~/Content/vendor/leaflet/leaflet.css")" />
+
+<div class="bp-head">
+    <h2 class="bp-title">@Localization.L("Business Profile")</h2>
+    <p class="bp-sub">@Localization.L("View and edit your registered business information shown to other parties.")</p>
+</div>
+
+
+@using (Html.BeginForm("BusinessProfile", "Recycler", FormMethod.Post, new { enctype = "multipart/form-data", @class = "bp-form" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.UserId)
+
+    <div class="bp-identity">
+        <div class="bp-avatar">
+            @if (!string.IsNullOrEmpty(Model.ProfileImagePath))
+            {
+                <img src="@Url.Content(Model.ProfileImagePath)" alt='@Localization.L("Profile")' />
+            }
+            else
+            {
+                <i class="bi bi-person"></i>
+            }
+        </div>
+        <div class="bp-identity-body">
+            <span class="bp-label">@Localization.L("Profile Picture")</span>
+            <input type="file" id="profileImage" name="profileImage" accept="image/*" class="d-none" />
+            <label class="bp-upload" for="profileImage">
+                <i class="bi bi-camera"></i> @Localization.L("Upload Photo")
+            </label>
+            <div class="bp-hint">@Localization.L("Upload a JPG, PNG, GIF, WEBP or BMP image up to 5 MB.")</div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.BusinessName, Localization.L("Business Name"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.BusinessName, new { @class = "form-control" })
+            @Html.ValidationMessageFor(m => m.BusinessName, "", new { @class = "text-danger small" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.RegistrationNumber, Localization.L("Registration ID"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.RegistrationNumber, new { @class = "form-control" })
+            @Html.ValidationMessageFor(m => m.RegistrationNumber, "", new { @class = "text-danger small" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.ContactPerson, Localization.L("Contact Person"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.ContactPerson, new { @class = "form-control" })
+            @Html.ValidationMessageFor(m => m.ContactPerson, "", new { @class = "text-danger small" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.Address, Localization.L("Address (Street)"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.Address, new { @class = "form-control", id = "Address" })
+            @Html.ValidationMessageFor(m => m.Address, "", new { @class = "text-danger small" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.City, Localization.L("City / Town"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.City, new { @class = "form-control", id = "City" })
+            @Html.ValidationMessageFor(m => m.City, "", new { @class = "text-danger small" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.Region, Localization.L("Region / State / Division"), new { @class = "form-label" })
+            @Html.TextBoxFor(m => m.Region, new { @class = "form-control", id = "Region" })
+            @Html.ValidationMessageFor(m => m.Region, "", new { @class = "text-danger small" })
+        </div>
+    </div>
+
+    <div class="bp-section">@Localization.L("Recycling Business Location") <span class="bp-req">*</span></div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <button type="button" id="findOnMapBtn" class="btn btn-sm btn-success"><i class="bi bi-geo-alt me-1"></i> @Localization.L("Find on Map")</button>
+        <span class="bp-map-hint">@Localization.L("Typing the address boxes also updates the map automatically.")</span>
+    </div>
+    <div id="geoSuggest" class="d-none" style="max-height:200px;overflow-y:auto;border:1px solid #dce7e1;border-radius:8px;background:#fff;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.06);"></div>
+    @Html.HiddenFor(m => m.Latitude, new { id = "Latitude" })
+    @Html.HiddenFor(m => m.Longitude, new { id = "Longitude" })
+    <div id="bizMap" style="height:300px;border-radius:10px;border:1px solid #dce7e1;z-index:1;position:relative;"></div>
+    <span id="pinStatus" class="small mt-2 d-inline-block text-muted">
+        @if (Model.Latitude != 0 && Model.Longitude != 0)
+        {
+            <text>📍 @Localization.L("Pinned at") @Model.Latitude, @Model.Longitude. @Localization.L("Click the map or drag the pin to adjust.")</text>
+        }
+        else
+        {
+            <text>📍 @Localization.L("Not pinned yet. Click a spot on the map above.")</text>
+        }
+    </span>
+    @Html.ValidationMessageFor(m => m.Latitude, "", new { @class = "text-danger small" })
+
+    <div class="bp-save">
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-check2-circle me-1"></i> @Localization.L("Save Business Profile")
+        </button>
+    </div>
+}
+
+<script src="@Url.Content("~/Content/vendor/leaflet/leaflet.js")"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var latInput = document.getElementById('Latitude');
+    var lngInput = document.getElementById('Longitude');
+    var pinStatus = document.getElementById('pinStatus');
+    var findBtn = document.getElementById('findOnMapBtn');
+    var addressInput = document.getElementById('Address');
+    var cityInput = document.getElementById('City');
+    var regionInput = document.getElementById('Region');
+
+    var startLat = parseFloat(latInput.value) || 19.7633;
+    var startLng = parseFloat(lngInput.value) || 96.0785;
+
+    var map = L.map('bizMap', { zoomControl: true, inertia: true }).setView([startLat, startLng], (parseFloat(latInput.value) ? 11 : 5));
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+    }).addTo(map);
+
+    /* Precise teardrop pin: the tip of the pin IS the exact location */
+    var pinIcon = L.divIcon({
+        className: '',
+        html: '<svg width="36" height="44" viewBox="0 0 36 44" style="filter:drop-shadow(1px 2px 3px rgba(0,0,0,.45));">' +
+            '<path d="M18 0C8 0 0 8 0 18c0 12 18 26 18 26s18-14 18-26C36 8 28 0 18 0z" fill="#149b61" stroke="#fff" stroke-width="2"/>' +
+            '<circle cx="18" cy="17" r="7" fill="#fff"/></svg>',
+        iconSize: [36, 44], iconAnchor: [18, 44], popupAnchor: [0, -44]
+    });
+
+    var marker = null;
+    var hasPin = !!parseFloat(latInput.value);
+
+    /* ---- Nominatim access: single-flight + paced 1.2s + cached, so it never gets throttled ---- */
+    var queue = [], queueRunning = false, cache = {};
+    function pump() {
+        if (queueRunning || queue.length === 0) return;
+        queueRunning = true;
+        var job = queue.shift();
+        setTimeout(function () {
+            job(function () { queueRunning = false; pump(); });
+        }, 1200);
+    }
+    function lookup(url, cacheKey, done) {
+        if (cache[cacheKey]) { done(cache[cacheKey]); return; }
+        queueJob(function (next) {
+            fetch(url, { headers: { 'Accept-Language': 'en' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    var result = data || 'error';
+                    cache[cacheKey] = result;
+                    done(result);
+                    next();
+                })
+                .catch(function () {
+                    cache[cacheKey] = 'error';
+                    done('error');
+                    next();
+                });
+        });
+    }
+    function queueJob(fn) { queue.push(fn); pump(); }
+
+    function inMyanmar(lat, lng) {
+        return lat > 9.4 && lat < 28.6 && lng > 92.1 && lng < 101.3;
+    }
+
+    function pickResult(p) {
+        placePin(parseFloat(p.lat), parseFloat(p.lon), true);
+    }
+
+    function showSuggestions(list) {
+        var box = document.getElementById('geoSuggest');
+        if (!box) { pickResult(list[0]); return; }
+        box.innerHTML = '';
+        box.classList.remove('d-none');
+        list.forEach(function (p) {
+            var lat = parseFloat(p.lat), lng = parseFloat(p.lon);
+            var item = document.createElement('div');
+            item.className = 'geo-item';
+            item.style.cssText = 'padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;';
+            item.innerHTML = '<div style="font-weight:600;font-size:13px;">' + esc(p.name || p.display_name) +
+                (inMyanmar(lat, lng) ? '' : ' <span style="color:#b02a37;font-size:11px;">(@Localization.L("outside Myanmar"))</span>') + '</div>' +
+                '<div style="color:#666;font-size:12px;">' + esc(p.display_name || '') + '</div>';
+            item.addEventListener('click', function () {
+                box.classList.add('d-none');
+                pickResult(p);
+            });
+            box.appendChild(item);
+        });
+    }
+
+    function geocodeQuery(q) {
+        lookup('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(q), 'f2:' + q.toLowerCase(), function (res) {
+            if (res === 'error' || !res || !res.length) {
+                pinStatus.innerHTML = res === 'error'
+                    ? '@Localization.L("Lookup failed (network). You can still click directly on the map to set the pin.")'
+                    : '@Localization.L("No match for") <strong>' + esc(q) + '</strong>. @Localization.L("Try \"City, Region\" or click the map.")';
+                return;
+            }
+            var myan = res.filter(function (p) { return inMyanmar(parseFloat(p.lat), parseFloat(p.lon)); });
+            var others = res.filter(function (p) { return !inMyanmar(parseFloat(p.lat), parseFloat(p.lon)); });
+            var ranked = myan.concat(others);
+            if (ranked.length === 1) {
+                pickResult(ranked[0]);
+            } else {
+                pinStatus.innerHTML = '@Localization.L("Found")' + ' ' + ranked.length + ' @Localization.L("matches - pick the right one")' + ':';
+                showSuggestions(ranked);
+            }
+        });
+    }
+
+    function reverseQuery(lat, lng) {
+        lookup('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&zoom=18&addressdetails=1', 'r:' + lat.toFixed(5) + ',' + lng.toFixed(5), function (res) {
+            if (res && res !== 'error' && res.address) fillAddress(res.address);
+        });
+    }
+
+    function placePin(lat, lng, rotateZoom) {
+        if (marker) map.removeLayer(marker);
+        marker = L.marker([lat, lng], { icon: pinIcon, draggable: true, autoPan: true, autoPanPadding: [60, 60] })
+            .addTo(map);
+        marker.on('dragend', function () {
+            var p = marker.getLatLng();
+            setPin(p.lat, p.lng);
+        });
+        setPin(lat, lng);
+        if (rotateZoom && map.getZoom() < 16) {
+            map.flyTo([lat, lng], 16, { duration: 0.3 });
+        }
+    }
+
+    function setPin(lat, lng) {
+        var sg = document.getElementById('geoSuggest');
+        if (sg) sg.classList.add('d-none');
+        latInput.value = lat.toFixed(6);
+        lngInput.value = lng.toFixed(6);
+        pinStatus.innerHTML = '📍 @Localization.L("Pinned at") <strong>' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</strong>. @Localization.L("Looking up address...")';
+        reverseQuery(lat, lng);
+    }
+
+    /* Arrow keys nudge the pin by ~1 metre for exact placement */
+    document.addEventListener('keydown', function (e) {
+        if (!marker || !map.hasLayer(marker)) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+        var step = 0.000010;
+        var delta = {
+            ArrowUp: [step, 0], ArrowDown: [-step, 0],
+            ArrowLeft: [0, -step], ArrowRight: [0, step]
+        };
+        if (!delta[e.key]) return;
+        e.preventDefault();
+        var p = marker.getLatLng();
+        marker.setLatLng([p.lat + delta[e.key][0], p.lng + delta[e.key][1]]);
+        var np = marker.getLatLng();
+        setPin(np.lat, np.lng);
+    });
+
+    function forwardGeocode() {
+        var q = [addressInput && addressInput.value, cityInput && cityInput.value, regionInput && regionInput.value]
+            .filter(function (s) { return s && s.trim(); }).join(', ');
+        if (!q) {
+            pinStatus.innerHTML = '@Localization.L("Type your street, city or region above first.")';
+            return;
+        }
+        pinStatus.innerHTML = '@Localization.L("Searching for") <strong>' + esc(q) + '</strong>...';
+        geocodeQuery(q);
+    }
+
+    function fillAddress(a) {
+        var streetParts = [];
+        if (a.house_number) streetParts.push(a.house_number);
+        if (a.road) streetParts.push(a.road);
+        else if (a.block) streetParts.push(a.block);
+        else if (a.pedestrian) streetParts.push(a.pedestrian);
+        else if (a.footway) streetParts.push(a.footway);
+        var street = streetParts.join(' ');
+
+        var region = a.state || a.state_district || a.region || '';
+        var city = a.city || a.town || a.village || a.municipality || a.county || '';
+        var address = street;
+        if (!address) address = a.suburb || a.quarter || a.neighbourhood || a.block || a.locality || '';
+
+        if (addressInput && address) addressInput.value = address;
+        if (cityInput && city) cityInput.value = city;
+        if (regionInput && region) regionInput.value = region;
+
+        var parts = [];
+        if (address) parts.push(address);
+        if (city) parts.push(city);
+        if (region) parts.push(region);
+        pinStatus.innerHTML = '📍 @Localization.L("Pinned at") <strong>' + latInput.value + ', ' + lngInput.value + '</strong>.' +
+            '<br><span style="color:#149b61;">@Localization.L("Auto-filled:") ' + (parts.join(', ') || '@Localization.L("no exact address found for this spot")') + '</span>';
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        var d = document.createElement('div');
+        d.appendChild(document.createTextNode(s));
+        return d.innerHTML;
+    }
+
+    /* Live typing: after a short pause, auto-update the map (queued + paced) */
+    var autoTimer = null;
+    function autoSearch() {
+        var addr = addressInput ? addressInput.value.trim() : '';
+        var city = cityInput ? cityInput.value.trim() : '';
+        if (!addr && !city) return;
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(forwardGeocode, 850);
+    }
+    if (findBtn) findBtn.addEventListener('click', forwardGeocode);
+    [addressInput, cityInput, regionInput].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); forwardGeocode(); }
+        });
+        el.addEventListener('input', autoSearch);
+    });
+
+    /* Click to place pin */
+    map.on('click', function (e) {
+        placePin(e.latlng.lat, e.latlng.lng, true);
+    });
+
+    /* Initial pin if already saved */
+    if (hasPin) {
+        placePin(startLat, startLng, false);
+    }
+});
+</script>

@@ -1,0 +1,277 @@
+@*
+    Live updates for every layout.
+    - Polls a small JSON endpoint so the notification bell, sidebar badges and
+      mobile tab badges stay current without a page refresh.
+    - Quietly checks the current page for changed server content and reloads it
+      in place when it is safe (no open modal, no unsaved typing), keeping the
+      scroll position. Pages whose content is driven by maps/client scripts are
+      skipped, and message threads are fetched with X-Live-Check so reading them
+      in the background does not clear unread messages.
+*@
+<div id="nweLiveUpdates"
+     hidden
+     data-counts-url="@Url.Action("LiveCounts", "Home")"
+     data-deferred-message="@Localization.L("New updates are available and will appear automatically.")"></div>
+<script>
+    (function () {
+        'use strict';
+
+        var config = document.getElementById('nweLiveUpdates');
+        if (!config || !window.fetch) { return; }
+
+        var countsUrl = config.getAttribute('data-counts-url');
+        var deferredMessage = config.getAttribute('data-deferred-message');
+        var countsEvery = 15000;
+        var pageEvery = 20000;
+        var countsInFlight = false;
+        var pageInFlight = false;
+        var lastCountsAt = 0;
+        var notifiedText = null;
+        var scrollKey = 'nwe-live-scroll:' + location.pathname + location.search;
+
+        // Pages that manage their own live DOM (maps, geocoding, auth screens,
+        // the contact inbox with its client-side selected conversation) must
+        // not be auto-reloaded underneath the user.
+        var skipPageCheck = /^\/(Account|Home\/Map|Admin\/ContactMessages|Recycler\/BusinessProfile|WasteProducer\/BusinessProfile)(\/|$)/i;
+
+        /* ------------------------------------------------------------------
+           Restore the scroll position after our own automatic reload.
+           ------------------------------------------------------------------ */
+        (function restoreScroll() {
+            var saved;
+            try { saved = sessionStorage.getItem(scrollKey); } catch (e) { return; }
+            if (!saved) { return; }
+
+            try { sessionStorage.removeItem(scrollKey); } catch (e) { }
+
+            var data;
+            try { data = JSON.parse(saved); } catch (e) { return; }
+            if (!data || typeof data.y !== 'number' || Date.now() - (data.t || 0) > 60000) { return; }
+
+            var y = data.y;
+            function apply() {
+                try { window.scrollTo(0, y); } catch (e) { }
+            }
+
+            if (document.readyState === 'complete') {
+                window.setTimeout(apply, 40);
+            } else {
+                window.addEventListener('load', function () { window.setTimeout(apply, 40); });
+            }
+            // Second pass for pages where images or fonts settle late.
+            window.setTimeout(apply, 550);
+        })();
+
+        /* ------------------------------------------------------------------
+           Notification badges
+           ------------------------------------------------------------------ */
+        function setBadge(host, count) {
+            if (!host) { return; }
+
+            var badge = host.querySelector('.notif-badge');
+            if (!(count > 0)) {
+                if (badge && badge.parentNode) { badge.parentNode.removeChild(badge); }
+                return;
+            }
+
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'notif-badge';
+                host.appendChild(badge);
+            }
+
+            var text = count > 99 ? '99+' : String(count);
+            if (badge.textContent !== text) { badge.textContent = text; }
+        }
+
+        function applyCounts(counts) {
+            if (!counts) { return; }
+
+            var links = document.querySelectorAll('[data-notif]');
+            for (var i = 0; i < links.length; i++) {
+                var key = links[i].getAttribute('data-notif');
+                setBadge(links[i], Number(counts[key]) || 0);
+            }
+
+            var bell = document.querySelector('[data-bell-badge]');
+            if (bell) {
+                var total = Number(counts.more) || 0;
+                bell.textContent = total > 99 ? '99+' : String(total);
+                bell.style.display = total > 0 ? '' : 'none';
+            }
+        }
+
+        function fetchCounts() {
+            if (countsInFlight || document.hidden) { return; }
+
+            countsInFlight = true;
+            lastCountsAt = Date.now();
+
+            fetch(countsUrl, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (data) {
+                    if (data && data.ok !== false) { applyCounts(data.counts || data); }
+                })
+                .catch(function () { })
+                .then(function () { countsInFlight = false; });
+        }
+
+        /* ------------------------------------------------------------------
+           Current page content
+           ------------------------------------------------------------------ */
+        function hasUnsavedInput() {
+            var fields = document.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < fields.length; i++) {
+                var el = fields[i];
+                // Fields inside dialogs are only relevant while the dialog is
+                // open, and an open dialog already blocks the reload.
+                if (el.closest && el.closest('.modal, .offcanvas')) { continue; }
+
+                var type = (el.type || '').toLowerCase();
+
+                if (type === 'hidden' || type === 'submit' || type === 'button'
+                    || type === 'reset' || type === 'image') {
+                    continue;
+                }
+                if (type === 'file') {
+                    if (el.files && el.files.length) { return true; }
+                    continue;
+                }
+                if (type === 'checkbox' || type === 'radio') {
+                    if (el.checked !== el.defaultChecked) { return true; }
+                    continue;
+                }
+                if (el.tagName === 'SELECT') {
+                    if (el.multiple) {
+                        for (var s = 0; s < el.options.length; s++) {
+                            if (el.options[s].selected !== el.options[s].defaultSelected) { return true; }
+                        }
+                        continue;
+                    }
+                    var def = null;
+                    for (var o = 0; o < el.options.length; o++) {
+                        if (el.options[o].defaultSelected) { def = el.options[o].value; break; }
+                    }
+                    if (def === null && el.options.length) { def = el.options[0].value; }
+                    if (def !== null && el.value !== def) { return true; }
+                    continue;
+                }
+                if (typeof el.value === 'string' && el.value !== el.defaultValue) { return true; }
+            }
+
+            var active = document.activeElement;
+            if (active && active.isContentEditable) { return true; }
+            return false;
+        }
+
+        function overlaysOpen() {
+            return !!document.querySelector(
+                '.modal.show, .offcanvas.show, .sidebar.open, #sidebarBackdrop.show, ' +
+                '.dropdown-menu.show, .navbar-collapse.show'
+            );
+        }
+
+        function canReloadNow() {
+            return !document.hidden && !overlaysOpen() && !hasUnsavedInput();
+        }
+
+        function mainTextFrom(root) {
+            var clone = root.cloneNode(true);
+            var drop = clone.querySelectorAll('script, style, .modal, .offcanvas, .toast, [data-live-ignore]');
+            for (var i = 0; i < drop.length; i++) {
+                if (drop[i].parentNode) { drop[i].parentNode.removeChild(drop[i]); }
+            }
+            return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function reloadPage() {
+            try {
+                sessionStorage.setItem(scrollKey, JSON.stringify({
+                    y: window.pageYOffset || document.documentElement.scrollTop || 0,
+                    t: Date.now()
+                }));
+            } catch (e) { }
+
+            window.location.reload();
+        }
+
+        function checkPage() {
+            if (pageInFlight || document.hidden || skipPageCheck.test(location.pathname)) { return; }
+
+            var currentMain = document.querySelector('main.main-content');
+            if (!currentMain) { return; }
+
+            pageInFlight = true;
+
+            fetch(location.href, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+                redirect: 'follow',
+                headers: {
+                    'X-Live-Check': '1',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+                .then(function (response) { return response.ok ? response.text() : null; })
+                .then(function (html) {
+                    pageInFlight = false;
+                    if (!html) { return; }
+
+                    var freshDoc = new DOMParser().parseFromString(html, 'text/html');
+                    var freshMain = freshDoc.querySelector('main.main-content');
+                    if (!freshMain) { return; }
+
+                    var freshText = mainTextFrom(freshMain);
+                    var currentText = mainTextFrom(currentMain);
+                    if (!freshText || freshText === currentText) {
+                        notifiedText = null;
+                        return;
+                    }
+
+                    if (canReloadNow()) {
+                        reloadPage();
+                        return;
+                    }
+
+                    // There is newer data, but the visitor is typing or has a
+                    // panel open. Tell them once; the next safe check reloads.
+                    if (notifiedText !== freshText) {
+                        notifiedText = freshText;
+                        if (deferredMessage && typeof window.nweToastInfo === 'function') {
+                            window.nweToastInfo(deferredMessage, 6000);
+                        }
+                    }
+                })
+                .catch(function () { pageInFlight = false; });
+        }
+
+        /* ------------------------------------------------------------------
+           Scheduling
+           ------------------------------------------------------------------ */
+        function refreshNow() {
+            fetchCounts();
+            checkPage();
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                window.setTimeout(refreshNow, 600);
+            }
+        });
+        window.addEventListener('focus', function () {
+            if (Date.now() - lastCountsAt > 5000) {
+                window.setTimeout(refreshNow, 600);
+            }
+        });
+
+        window.setInterval(fetchCounts, countsEvery);
+        window.setInterval(checkPage, pageEvery);
+
+        window.setTimeout(fetchCounts, 1500);
+        window.setTimeout(checkPage, 5000);
+    })();
+</script>

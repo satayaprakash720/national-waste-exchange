@@ -1,0 +1,445 @@
+﻿@model IEnumerable<NationalWasteExchange.Models.WasteListing>
+
+@{
+    ViewBag.Title = Localization.L("Listing Approvals");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    /* Thumbnail Styling */
+    .img-preview-trigger {
+        width: 45px;
+        height: 45px;
+        object-fit: cover;
+        cursor: pointer;
+        border-radius: 6px;
+    }
+
+    .popover-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    /* Fixed Floating Preview Window */
+    .popover-box {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #ffffff;
+        padding: 10px;
+        border-radius: 12px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        border: 1px solid #dcdcdc;
+        z-index: 99999;
+        pointer-events: none;
+        text-align: center;
+    }
+
+        .popover-box img {
+            max-width: 320px;
+            max-height: 320px;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+            object-fit: contain;
+        }
+
+        .popover-box span {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+
+    /* Show on Hover */
+    .popover-wrapper:hover .popover-box {
+        display: block;
+    }
+
+    /* Product details modal */
+    .listing-details-img {
+        width: 100%;
+        max-height: 240px;
+        object-fit: contain;
+        background: #f6f8f7;
+    }
+
+    .listing-details-label {
+        color: #6b7280;
+        font-weight: 500;
+    }
+</style>
+
+<h2 class="fw-bold mb-4" style="color: #1a1a1a;">@Localization.L("Listing Approvals Management")</h2>
+
+
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+<table class="table table-hover align-middle mb-0" id="approvalsTable">
+            <thead class="table-dark">
+                <tr>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Image")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Title")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Category")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Quantity")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Price")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("View Details")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Actions")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var listing in Model)
+                    {
+                        // Collect every product field once so the details modal can render
+                        // the full record without another round trip to the server.
+                        string imgSrc = null;
+                        var imgProp = listing.GetType().GetProperty("ImagePath") ??
+                                      listing.GetType().GetProperty("PhotoUrl") ??
+                                      listing.GetType().GetProperty("ImageUrl") ??
+                                      listing.GetType().GetProperty("Image") ??
+                                      listing.GetType().GetProperty("Picture");
+
+                        if (imgProp != null)
+                        {
+                            var val = imgProp.GetValue(listing, null);
+                            if (val != null) { imgSrc = val.ToString(); }
+                        }
+
+                        var names = ViewBag.DisplayNames as Dictionary<int, string>;
+                        string memberName = names != null && names.ContainsKey(listing.UserId)
+                            ? names[listing.UserId]
+                            : Localization.L("User #") + listing.UserId;
+
+                        string statusLabel = listing.Status ?? "";
+                        string statusClass = "bg-secondary";
+                        if (listing.Status == "Available" || listing.Status == "Approved")
+                        {
+                            statusLabel = Localization.L("Approved");
+                            statusClass = "bg-success";
+                        }
+                        else if (listing.Status == "Pending")
+                        {
+                            statusLabel = Localization.L("Pending");
+                            statusClass = "bg-warning text-dark";
+                        }
+                        else if (listing.Status == "Rejected")
+                        {
+                            statusLabel = Localization.L("Rejected");
+                            statusClass = "bg-danger";
+                        }
+                        else if (!string.IsNullOrEmpty(listing.Status))
+                        {
+                            statusLabel = Localization.L(listing.Status);
+                        }
+
+                        <tr class="listing-row"
+                            data-title="@listing.Title"
+                            data-company="@memberName"
+                            data-category="@Localization.L(listing.Category ?? "General")"
+                            data-subtype="@listing.Subtype"
+                            data-quantity="@listing.Quantity"
+                            data-unit="@listing.Unit"
+                            data-price="@listing.PricePerUnit.ToString("N0")"
+                            data-location="@(string.IsNullOrEmpty(listing.Location) ? Localization.L("Not set") : listing.Location)"
+                            data-producer="@(string.IsNullOrEmpty(listing.ProducerName) ? Localization.L("Not set") : listing.ProducerName)"
+                            data-status="@statusLabel"
+                            data-status-class="@statusClass"
+                            data-listed="@listing.CreatedAt.ToString("dd MMM yyyy")"
+                            data-available="@(listing.AvailableDate.HasValue ? listing.AvailableDate.Value.ToString("dd MMM yyyy") : Localization.L("Not set"))"
+                            data-description="@listing.Description"
+                            data-rejection="@listing.RejectionReason"
+                            data-image="@imgSrc">
+                            <!-- 1. Image Column -->
+                            <td class="py-3 px-4">
+                                @if (!string.IsNullOrEmpty(imgSrc))
+                                {
+                                    <div class="popover-wrapper">
+                                        <img src="@imgSrc" class="img-preview-trigger" alt="@listing.Title" />
+                                        <div class="popover-box">
+                                            <img src="@imgSrc" alt="@listing.Title" />
+                                            <span>@listing.Title</span>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="bg-light rounded d-flex align-items-center justify-content-center text-muted small" style="width: 45px; height: 45px;">
+                                        @Localization.L("No Img")
+                                    </div>
+                                }
+                            </td>
+
+                            <!-- 2. Title Column -->
+                            <td class="py-3 px-4">
+                                <strong class="d-block">@listing.Title</strong>
+                                <!-- Phones hide the dedicated details column, so the same
+                                     modal is reachable from the title cell. -->
+                                <button type="button" class="btn btn-link btn-sm p-0 mt-1 d-md-none"
+                                        data-bs-toggle="modal" data-bs-target="#listingDetailsModal">
+                                    <i class="bi bi-eye"></i> @Localization.L("View Details")
+                                </button>
+
+                            </td>
+
+                            <!-- 3. Category Column -->
+                            <td class="py-3 px-4">
+                                <span class="badge bg-secondary">@Localization.L(listing.Category ?? "General")</span>
+                            </td>
+
+                            <!-- 4. Quantity Column -->
+                            <td class="py-3 px-4 text-nowrap">
+                                @listing.Quantity @listing.Unit
+                            </td>
+
+                            <!-- 5. Price Column: unit price of this listing -->
+                            <td class="py-3 px-4">
+                                <div class="fw-semibold text-nowrap">
+                                    @Localization.L("MMK") @listing.PricePerUnit.ToString("N0")
+                                    <span class="text-muted fw-normal small">/ @listing.Unit</span>
+                                </div>
+                            </td>
+
+                            <!-- 6. View Details Column -->
+                            <td class="py-3 px-4">
+                                <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-nowrap"
+                                        data-bs-toggle="modal" data-bs-target="#listingDetailsModal"
+                                        aria-label="@Localization.L("View Details")">
+                                    <i class="bi bi-eye"></i> @Localization.L("View Details")
+                                </button>
+                            </td>
+
+                            <!-- 7. Action Buttons Column -->
+                            <td class="py-3 px-4">
+                                @if (listing.Status == "Pending")
+                                {
+                                    using (Html.BeginForm("ApproveListing", "Admin", FormMethod.Post))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        @Html.Hidden("id", listing.Id)
+                                        <button type="submit" class="btn btn-sm btn-success mb-1 w-100">
+                                            @Localization.L("Approve")
+                                        </button>
+                                    }
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger w-100"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#rejectModal"
+                                            data-id="@listing.Id"
+                                            data-title="@listing.Title">
+                                        @Localization.L("Reject")
+                                    </button>
+                                }
+                                else if (listing.Status == "Available" || listing.Status == "Approved")
+                                {
+                                    <span class="text-success small fw-semibold">@Localization.L("Approved")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger small fw-semibold">@listing.Status</span>
+                                    if (!string.IsNullOrEmpty(listing.RejectionReason))
+                                    {
+                                        <div class="alert alert-danger py-2 px-2 mt-2 mb-0 small" style="font-size: 0.78rem;">
+                                            <strong>@Localization.L("Reason"):</strong> @listing.RejectionReason
+                                        </div>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">@Localization.L("No listings available").</td>
+                    </tr>
+                }
+            </tbody>
+</table>
+    </div>
+</div>
+
+<!-- Product Details Modal: one shared dialog populated from the clicked row -->
+<div class="modal fade" id="listingDetailsModal" tabindex="-1" aria-labelledby="listingDetailsTitle" aria-hidden="true"
+     data-mmk="@Localization.L("MMK")" data-nodesc="@Localization.L("No description provided.")">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="listingDetailsTitle">
+                    <i class="bi bi-box-seam me-2"></i>@Localization.L("Product Details")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-3" id="ldTitle"></h6>
+                <div class="row g-4">
+                    <div class="col-md-5">
+                        <img id="ldImage" src="" alt="" class="img-fluid rounded-3 border listing-details-img d-none" />
+                        <div id="ldNoImage" class="border rounded-3 bg-light text-muted d-flex align-items-center justify-content-center d-none"
+                             style="height: 190px;">
+                            @Localization.L("No Img")
+                        </div>
+                    </div>
+                    <div class="col-md-7">
+                        <dl class="row mb-0 small">
+                            <dt class="col-5 listing-details-label">@Localization.L("Company Name")</dt>
+                            <dd class="col-7 mb-2" id="ldCompany"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Category")</dt>
+                            <dd class="col-7 mb-2" id="ldCategory"></dd>
+
+                            <dt class="col-5 listing-details-label" id="ldSubtypeLabel">@Localization.L("Subtype")</dt>
+                            <dd class="col-7 mb-2" id="ldSubtype"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Quantity")</dt>
+                            <dd class="col-7 mb-2" id="ldQuantity"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Price / Unit")</dt>
+                            <dd class="col-7 mb-2 fw-semibold" id="ldPrice"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Location")</dt>
+                            <dd class="col-7 mb-2" id="ldLocation"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Producer")</dt>
+                            <dd class="col-7 mb-2" id="ldProducer"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Status")</dt>
+                            <dd class="col-7 mb-2"><span class="badge" id="ldStatus"></span></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Listed On")</dt>
+                            <dd class="col-7 mb-2" id="ldListed"></dd>
+
+                            <dt class="col-5 listing-details-label">@Localization.L("Available Date")</dt>
+                            <dd class="col-7 mb-0" id="ldAvailable"></dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <hr />
+
+                <h6 class="fw-bold mb-2">@Localization.L("Description")</h6>
+                <p class="mb-0 text-muted small" id="ldDescription" style="white-space: pre-line;"></p>
+
+                <div id="ldRejectionWrap" class="alert alert-danger mt-3 mb-0 d-none">
+                    <strong>@Localization.L("Rejection Reason"):</strong>
+                    <span id="ldRejection"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localization.L("Close")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Reason Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            @using (Html.BeginForm("RejectListing", "Admin", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", "", new { id = "rejectListingId" })
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">@Localization.L("Reject Listing")</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">@Localization.L("Provide a reason why") <strong id="rejectListingTitle"></strong> @Localization.L("is being rejected"). @Localization.L("The producer will see this message").</p>
+                    <textarea name="reason" id="rejectReason" class="form-control" rows="3" maxlength="500"
+                              placeholder="@Localization.L("e.g. Missing required details, invalid quantity, prohibited items...")" required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localization.L("Cancel")</button>
+                    <button type="submit" class="btn btn-danger">@Localization.L("Reject Listing")</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    var rejectModal = document.getElementById('rejectModal');
+    if (rejectModal) {
+        rejectModal.addEventListener('show.bs.modal', function (event) {
+            var btn = event.relatedTarget;
+            if (btn) {
+                document.getElementById('rejectListingId').value = btn.getAttribute('data-id') || '';
+                document.getElementById('rejectListingTitle').textContent = btn.getAttribute('data-title') || '';
+            }
+        });
+    }
+
+    // Product details modal: both the desktop column and the mobile title link
+    // open the same dialog, so all values are read from the clicked table row.
+    (function () {
+        var detailsModal = document.getElementById('listingDetailsModal');
+        if (!detailsModal) { return; }
+
+        function setText(id, value) {
+            var el = document.getElementById(id);
+            if (el) { el.textContent = value || ''; }
+        }
+
+        detailsModal.addEventListener('show.bs.modal', function (event) {
+            var trigger = event.relatedTarget;
+            var row = trigger ? trigger.closest('tr') : null;
+            if (!row) { return; }
+
+            var d = row.dataset;
+            var mmk = detailsModal.getAttribute('data-mmk') || 'MMK';
+            var noDesc = detailsModal.getAttribute('data-nodesc') || '';
+
+            setText('ldTitle', d.title);
+            setText('ldCompany', d.company);
+            setText('ldCategory', d.category);
+            setText('ldQuantity', d.quantity + ' ' + d.unit);
+            setText('ldPrice', mmk + ' ' + d.price + ' / ' + d.unit);
+            setText('ldLocation', d.location);
+            setText('ldProducer', d.producer);
+            setText('ldListed', d.listed);
+            setText('ldAvailable', d.available);
+            setText('ldDescription', d.description || noDesc);
+
+            // Subtype is optional: hide the whole row instead of showing a blank value.
+            var subtype = (d.subtype || '').trim();
+            setText('ldSubtype', subtype);
+            document.getElementById('ldSubtypeLabel').classList.toggle('d-none', !subtype);
+            document.getElementById('ldSubtype').classList.toggle('d-none', !subtype);
+
+            var statusEl = document.getElementById('ldStatus');
+            if (statusEl) {
+                statusEl.className = 'badge ' + (d.statusClass || 'bg-secondary');
+                statusEl.textContent = d.status || '';
+            }
+
+            var image = document.getElementById('ldImage');
+            var noImage = document.getElementById('ldNoImage');
+            if (d.image) {
+                image.src = d.image;
+                image.alt = d.title || '';
+                image.classList.remove('d-none');
+                noImage.classList.add('d-none');
+            } else {
+                image.removeAttribute('src');
+                image.classList.add('d-none');
+                noImage.classList.remove('d-none');
+            }
+
+            var rejectionWrap = document.getElementById('ldRejectionWrap');
+            if (d.rejection) {
+                setText('ldRejection', d.rejection);
+                rejectionWrap.classList.remove('d-none');
+            } else {
+                setText('ldRejection', '');
+                rejectionWrap.classList.add('d-none');
+            }
+        });
+    })();
+</script>

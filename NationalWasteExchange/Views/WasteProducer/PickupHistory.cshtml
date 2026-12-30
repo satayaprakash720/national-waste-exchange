@@ -1,0 +1,104 @@
+﻿@model NationalWasteExchange.ViewModels.WasteProducerDashboardViewModel
+@{
+    ViewBag.Title = Localization.L("Activity History");
+    Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+}
+
+<style>
+    :root {
+        --dash-card-bg: #ffffff;
+        --dash-border: #dce7e1;
+        --dash-text-dark: #17251f;
+        --dash-text-muted: #607069;
+        --dash-table-header: #edf4f0;
+        --icon-text-success: #149b61;
+        --icon-text-info: #0d6efd;
+        --icon-text-primary: #19352b;
+    }
+
+    .card-custom-dash {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border) !important;
+        border-radius: 0.75rem;
+    }
+
+    .card-custom-dash .card-header {
+        background-color: #fff;
+        border-top-left-radius: 0.75rem;
+        border-top-right-radius: 0.75rem;
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1" style="color: var(--dash-text-dark);">@Localization.L("Activity History")</h2>
+        <p class="mb-0" style="color: var(--dash-text-muted);">@Localization.L("All orders and transactions placed on your products").</p>
+    </div>
+</div>
+
+<div class="card card-custom-dash border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between" style="border-color: var(--dash-border) !important;">
+        <h5 class="fw-bold mb-0" style="color: var(--dash-text-dark);">@Localization.L("Recent Activity")</h5>
+        <span class="badge bg-success">
+            @(Model != null && Model.RecentActivities != null ? Model.RecentActivities.Count + " " + Localization.L("Items") : "0 " + Localization.L("Items"))
+        </span>
+    </div>
+    <div class="card-body p-0">
+        @if (Model == null || Model.RecentActivities == null || !Model.RecentActivities.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1" style="color: var(--dash-text-muted);"></i>
+                <p class="mt-2 mb-3" style="color: var(--dash-text-muted);">@Localization.L("No activity found yet").</p>
+                <a href="@Url.Action("CreatePickup", "WasteProducer")" class="btn btn-sm btn-success">@Localization.L("Add Your First Product")</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 pickup-history-table">
+                    <thead class="table-custom-header">
+                        <tr>
+                            <th class="ps-3">@Localization.L("Product")</th>
+                            <th>@Localization.L("By")</th>
+                            <th>@Localization.L("Date")</th>
+                            <th>@Localization.L("Status")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.RecentActivities)
+                        {
+                            var linkTarget = Url.Action("Orders", "WasteProducer", new { id = item != null ? item.ListingId : (int?)null });
+                            <tr style="cursor:pointer;"
+                                onclick="window.location.href='@Html.Raw(linkTarget)'"
+                                onmouseover="this.classList.add('table-active')"
+                                onmouseout="this.classList.remove('table-active')">
+                                <td class="ps-3 fw-semibold" style="color: var(--dash-text-dark);">@(item != null && !string.IsNullOrWhiteSpace(item.Title) ? item.Title : Localization.L("Untitled Request"))</td>
+                                <td style="color: var(--dash-text-muted);">@(item != null && !string.IsNullOrWhiteSpace(item.Subtitle) ? item.Subtitle : "-")</td>
+                                <td style="color: var(--dash-text-muted);">@(item != null ? item.Date.ToString("MMM dd, yyyy") : "-")</td>
+                                <td>
+                                    @if (item != null && string.Equals(item.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="badge bg-warning text-dark">@Localization.L("Pending")</span>
+                                    }
+                                    else if (item != null && (string.Equals(item.Status, "Accepted", StringComparison.OrdinalIgnoreCase) ||
+                                             string.Equals(item.Status, "Approved", StringComparison.OrdinalIgnoreCase)))
+                                    {
+                                        <span class="badge bg-success">@Localization.L("Accepted")</span>
+                                    }
+                                    else if (item != null && string.Equals(item.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="badge bg-danger">@Localization.L("Rejected")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@(item != null && !string.IsNullOrWhiteSpace(item.Status) ? item.Status : "N/A")</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,464 @@
+﻿@using NationalWasteExchange.Data
+@{
+    string currentController = ViewContext.RouteData.Values["controller"] != null
+        ? ViewContext.RouteData.Values["controller"].ToString()
+        : string.Empty;
+
+    string currentAction = ViewContext.RouteData.Values["action"] != null
+        ? ViewContext.RouteData.Values["action"].ToString()
+        : string.Empty;
+
+    // Navbar avatar: the signed-in user's picture if they uploaded one.
+    string navAvatarPath = null;
+    string navAvatarInitial = "U";
+    int navUserId;
+    if (Session["UserId"] != null && int.TryParse(Session["UserId"].ToString(), out navUserId))
+    {
+        using (var navDb = new ApplicationDbContext())
+        {
+            var navUser = navDb.Users.FirstOrDefault(u => u.UserId == navUserId);
+            if (navUser != null)
+            {
+                navAvatarPath = navUser.BusinessProfile != null ? navUser.BusinessProfile.ProfileImagePath : null;
+                navAvatarInitial = navUser == null || string.IsNullOrEmpty(navUser.Email)
+                    ? "U"
+                    : navUser.Email.Substring(0, 1).ToUpperInvariant();
+            }
+        }
+    }
+
+    string seoTitle = ViewBag.MetaTitle as string;
+    if (string.IsNullOrWhiteSpace(seoTitle))
+    {
+        string pageName = ViewBag.Title != null ? ViewBag.Title.ToString() : Localization.L("Waste Material Exchange");
+        seoTitle = pageName + " - " + Localization.L("Waste Material Exchange");
+    }
+
+    string seoDescription = ViewBag.MetaDescription as string;
+    if (string.IsNullOrWhiteSpace(seoDescription))
+    {
+        seoDescription = "National Waste Exchange is Myanmar's online marketplace for recyclable materials. Producers and recyclers can list, compare and trade waste resources directly.";
+    }
+
+    string seoSiteUrl = System.Configuration.ConfigurationManager.AppSettings["SiteBaseUrl"];
+    if (string.IsNullOrWhiteSpace(seoSiteUrl))
+    {
+        seoSiteUrl = Request.Url.GetLeftPart(UriPartial.Authority);
+    }
+    seoSiteUrl = seoSiteUrl.TrimEnd('/');
+
+    string seoPath = Request.Url.AbsolutePath;
+    if (string.Equals(seoPath, "/Home/Index", StringComparison.OrdinalIgnoreCase))
+    {
+        seoPath = "/";
+    }
+    string seoCanonical = seoSiteUrl + seoPath;
+    string seoImage = ViewBag.OgImage as string;
+    if (string.IsNullOrWhiteSpace(seoImage))
+    {
+        seoImage = seoSiteUrl + Url.Content("~/Content/images/hero.jpg");
+    }
+    string seoType = ViewBag.OgType as string;
+    if (string.IsNullOrWhiteSpace(seoType))
+    {
+        seoType = "website";
+    }
+    bool seoNoIndex = ViewBag.NoIndex != null && ViewBag.NoIndex == true;
+}
+<!DOCTYPE html>
+<html lang="@Localization.LangTag">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@seoTitle</title>
+    <meta name="description" content="@seoDescription" />
+    <link rel="canonical" href="@seoCanonical" />
+    @if (seoNoIndex)
+    {
+        <meta name="robots" content="noindex,follow" />
+    }
+    <meta property="og:type" content="@seoType" />
+    <meta property="og:site_name" content="National Waste Exchange" />
+    <meta property="og:title" content="@seoTitle" />
+    <meta property="og:description" content="@seoDescription" />
+    <meta property="og:url" content="@seoCanonical" />
+    <meta property="og:image" content="@seoImage" />
+    <meta property="og:image:alt" content="National Waste Exchange - recycling and sustainable trade in Myanmar" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@seoTitle" />
+    <meta name="twitter:description" content="@seoDescription" />
+    <meta name="twitter:image" content="@seoImage" />
+
+<!-- Favicon -->
+<link rel="icon" type="image/svg+xml" href="@(Url.Content("~/Content/images/logo-recycle-r.svg"))?v=3" />
+<link rel="icon" type="image/x-icon" href="@(Url.Content("~/Content/favicon.ico"))?v=3" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="@(Url.Content("~/Content/favicon.ico"))?v=3" />
+<link rel="apple-touch-icon" href="@(Url.Content("~/Content/apple-touch-icon.png"))?v=3" />
+<meta name="theme-color" content="#19352b" />
+
+<!-- Bootstrap CSS -->
+<link href="@Url.Content("~/Content/vendor/vendor.min.css")?v=1" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="@Url.Content("~/Content/css/site-responsive.css")?v=12" rel="stylesheet" />
+
+    <style>
+        /* GLOBAL */
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: scroll; /* always show one clean vertical scrollbar */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: #e9edea;
+            color: #143a29;
+            font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        /* NAVBAR */
+        .navbar-custom {
+            width: 100%;
+            min-height: 58px;
+            margin: 0;
+            padding: 0;
+            background-color: #19352b;
+            border: none;
+            border-radius: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+            .navbar-custom .container-fluid {
+                min-height: 58px;
+            }
+
+            .navbar-custom .navbar-brand {
+                color: #ffffff !important;
+                font-size: 20px;
+                font-weight: 700;
+                line-height: 1;
+                text-decoration: none;
+                transition: color .2s ease;
+            }
+
+                .navbar-custom .navbar-brand:hover {
+                    color: #d8f1e4 !important;
+                }
+
+            .navbar-brand .brand-logo {
+                width: 32px;
+                height: 32px;
+                flex: 0 0 auto;
+                display: block;
+            }
+
+            .navbar-custom .btn-outline-light {
+                height: 38px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 14px;
+                border: 1px solid rgba(255,255,255,.80);
+                border-radius: 7px;
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 500;
+                background: transparent;
+                transition: all .2s ease;
+            }
+
+                .navbar-custom .btn-outline-light:hover {
+                    background: #ffffff;
+                    border-color: #ffffff;
+                    color: #19352b;
+                }
+
+            .navbar-custom .btn-success {
+                height: 38px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 15px;
+                background-color: #149b61;
+                border-color: #149b61;
+                border-radius: 7px;
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 600;
+                transition: all .2s ease;
+            }
+
+                .navbar-custom .btn-success:hover {
+                    background-color: #18ad6d;
+                    border-color: #18ad6d;
+                    color: #ffffff;
+                }
+
+        /* AVATAR & DROPDOWN */
+        .avatar-circle {
+            width: 38px;
+            height: 38px;
+            background-color: #10261d;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            border: 2px solid #d1e7dd;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .avatar-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .navbar-custom .dropdown-menu {
+            min-width: 175px;
+            margin-top: 8px;
+            padding: 7px;
+            background: #ffffff;
+            border: 1px solid #e3e9e5;
+            border-radius: 9px;
+            box-shadow: 0 8px 25px rgba(0,0,0,.14);
+        }
+
+        .navbar-custom .dropdown-item {
+            padding: 8px 10px;
+            border-radius: 6px;
+            color: #263c32;
+            font-size: 14px;
+        }
+
+            .navbar-custom .dropdown-item:hover {
+                background-color: #edf8f2;
+                color: #19352b;
+            }
+
+        /* DASHBOARD WRAPPER & SIDEBAR */
+        .dashboard-wrapper {
+            display: flex;
+            flex: 1;
+            min-height: calc(100vh - 58px - 64px); /* Viewport height minus navbar & footer */
+        }
+
+        .sidebar {
+            width: var(--sidebar-w-lg);
+            min-width: var(--sidebar-w-lg);
+            position: sticky;
+            top: 58px;
+            height: calc(100vh - 58px);
+            overflow-y: auto;
+        }
+
+        .main-content {
+            overflow: visible;
+            overflow-x: hidden;
+            flex: 1;
+        }
+
+        /* CUSTOM CARD */
+        .card-custom {
+            background-color: #ffffff;
+            border: 1px solid #e6ebe8;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,.05);
+        }
+
+        /* FOOTER */
+        .nwe-footer {
+            width: 100%;
+            min-height: 64px;
+            padding: 0;
+            margin: 0;
+            background-color: #19352b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+            .nwe-footer p {
+                margin: 0;
+                padding: 0 15px;
+                color: #d5dfdb;
+                font-size: 14px;
+                font-weight: 400;
+                text-align: center;
+            }
+    </style>
+
+    <!-- Combined Soft UI + home theme + compact desktop layer -->
+    <link href="@Url.Content("~/Content/css/site-theme.css")?v=1" rel="stylesheet" />
+
+    <script type="application/ld+json">
+        {
+          "@@context": "https://schema.org",
+          "@@type": "Organization",
+          "name": "National Waste Exchange",
+          "url": "@seoSiteUrl/",
+          "logo": "@seoSiteUrl/Content/images/logo-recycle-r.png",
+          "description": "Online marketplace connecting waste producers and recyclers in Myanmar."
+        }
+    </script>
+    <script type="application/ld+json">
+        {
+          "@@context": "https://schema.org",
+          "@@type": "WebSite",
+          "name": "National Waste Exchange",
+          "url": "@seoSiteUrl/",
+          "inLanguage": "@Localization.LangTag"
+        }
+    </script>
+    @RenderSection("Head", false)
+</head>
+<body class="has-mobile-tabbar">
+
+    <!-- NAVBAR (Top Navigation) -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container-fluid px-4">
+            @Html.Partial("_BrandLink")
+
+            <!-- Phone header stays compact: the panel below opens on tap only. -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="@Localization.L("Menu")">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <!-- Desktop shortcuts. On phones these destinations already live
+                     in the fixed bottom bar, so the duplicated links are dropped. -->
+                <div class="navbar-nav me-auto ms-lg-4 d-none d-lg-flex flex-lg-row gap-lg-3">
+                    <a class="nav-link text-white fw-semibold" href="@Url.Action("Map", "Home")">@Localization.L("Nearby Map")</a>
+                    <a class="nav-link text-white fw-semibold" href="@Url.Action("About", "Home")">@Localization.L("About Us")</a>
+                    <a class="nav-link text-white fw-semibold" href="@Url.Action("FAQ", "Home")">@Localization.L("FAQ")</a>
+                    <a class="nav-link text-white fw-semibold" href="@Url.Action("Contact", "Home")">@Localization.L("Contact")</a>
+                </div>
+
+                <div class="d-flex align-items-center ms-auto flex-lg-row flex-column align-items-lg-center gap-lg-0 gap-2">
+                    @Html.Partial("_NotificationBell")
+                    @Html.Partial("_LanguageSwitcher")
+                    @if (Session["UserId"] != null)
+                    {
+                        <div class="dropdown">
+                            <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-white" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+
+                                <div class="avatar-circle">
+                                    @if (!string.IsNullOrEmpty(navAvatarPath))
+                                    {
+                                        <img src="@Url.Content(navAvatarPath)" alt="Profile" />
+                                    }
+                                    else
+                                    {
+                                        @navAvatarInitial
+                                    }
+                                </div>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenu">
+                                <li><a class="dropdown-item" href="@Url.Action("Settings", "Account")">@Localization.L("Profile Settings")</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item text-danger fw-bold" href="@Url.Action("Logout", "Account")">@Localization.L("Log Out")</a></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="nav-auth-actions">
+                            <a href="@Url.Action("Login", "Account")" class="btn btn-outline-light me-lg-2 w-100 w-lg-auto mb-2 mb-lg-0">@Localization.L("Log In")</a>
+                            <a href="@Url.Action("Register", "Account")" class="btn btn-success w-100 w-lg-auto">@Localization.L("Get Started")</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+
+    <!-- DASHBOARD CONTAINER (Sidebar + Main Content) -->
+    <div class="dashboard-wrapper">
+
+        
+        <!-- DYNAMIC CONTENT AREA -->
+        <main class="main-content  bg-light-subtle">
+            @RenderBody()
+        </main>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="nwe-footer">
+        <p>&copy; @DateTime.Now.Year @Localization.L("Waste Exchange Portal. All rights reserved.")</p>
+    </footer>
+
+    @Html.Partial("_MobileTabBar")
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="@Url.Content("~/Content/vendor/bootstrap/js/bootstrap.bundle.min.js")"></script>
+    <script>
+        // Phone menu panel: close it when tapping outside the header or after
+        // choosing a link, so it never sits open over the page content.
+        (function () {
+            var nav = document.getElementById('mainNav');
+            if (!nav) { return; }
+
+            function hide() {
+                if (!window.bootstrap || !bootstrap.Collapse) { return; }
+                bootstrap.Collapse.getOrCreateInstance(nav, { toggle: false }).hide();
+            }
+
+            document.addEventListener('click', function (e) {
+                if (!nav.classList.contains('show')) { return; }
+                if (e.target.closest('.navbar-custom')) { return; }
+                hide();
+            });
+
+            nav.addEventListener('click', function (e) {
+                var a = e.target.closest('a');
+                if (!a) { return; }
+                // Dropdown toggles (language, avatar) keep the panel open.
+                if (a.getAttribute('data-bs-toggle') === 'dropdown' || a.classList.contains('dropdown-toggle')) { return; }
+                hide();
+            });
+        })();
+    </script>
+    @Html.Partial("_FavoriteToggle")
+
+    @if (Session["UserId"] != null)
+    {
+        @Html.Action("SidebarNotifications", "Home")
+    }
+
+    @Html.Partial("_ToastNotifications")
+
+    @Html.Partial("_LiveUpdates")
+
+    @RenderSection("scripts", required: false)
+
+</body>
+</html>
+
+
+
+
+

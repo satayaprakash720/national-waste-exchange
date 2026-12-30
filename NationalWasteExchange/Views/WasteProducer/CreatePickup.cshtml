@@ -1,0 +1,224 @@
+﻿@model NationalWasteExchange.Models.WasteListing
+@{
+    ViewBag.Title = Localization.L("Add Product");
+    Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+}
+
+<style>
+    :root {
+        --dash-card-bg: #ffffff;
+        --dash-border: #e2e8f0;
+        --dash-text-dark: #0f172a;
+        --dash-text-muted: #64748b;
+        --primary-green: #198754;
+    }
+
+    .card-custom-dash {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+    }
+
+    .card-header-styled {
+        background: #f8fafc;
+        border-bottom: 1px solid var(--dash-border) !important;
+        padding: 0.85rem 1.25rem !important;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+        background-color: #f8fafc;
+    }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #ffffff;
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.15);
+        }
+
+    .form-label-custom {
+        color: #334155;
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 0.3rem;
+    }
+
+    input[type="file"]::file-selector-button {
+        background-color: #e2e8f0;
+        color: #1e293b;
+        border: none;
+        border-radius: 6px;
+        padding: 0.35rem 0.75rem;
+        margin-right: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+
+<!-- Header Section -->
+<div class="mb-3">
+    <h3 class="fw-bold mb-0" style="color: var(--dash-text-dark);">@Localization.L("Add Product")</h3>
+    <p class="text-muted small mb-0">@Localization.L("List new recyclable waste available for collection").</p>
+</div>
+
+<!-- Main Form Card -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom-dash">
+            <div class="card-header card-header-styled">
+                <h5 class="fw-bold mb-0" style="color: var(--dash-text-dark);">
+                    <i class="bi bi-box-seam me-1 text-success"></i> @Localization.L("Waste Listing Details")
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                @using (Html.BeginForm("CreatePickup", "WasteProducer", FormMethod.Post, new { id = "pickupForm", enctype = "multipart/form-data", @class = "needs-validation", novalidate = "novalidate" }))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.ValidationSummary(true, "", new { @class = "alert alert-danger py-2 mb-3" })
+
+                    <!-- Row 1: Title & Category -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.Title, Localization.L("Listing Title"), new { @class = "form-label-custom d-block" })
+                            @Html.TextBoxFor(m => m.Title, new { @class = "form-control", placeholder = Localization.L("e.g., Bulk Industrial Scrap Metal") })
+                            @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.WasteCategoryId, Localization.L("Waste Category"), new { @class = "form-label-custom d-block" })
+                            @Html.DropDownListFor(m => m.WasteCategoryId, (SelectList)ViewBag.WasteCategoryId, Localization.L("-- Select Waste Category --"), new { @class = "form-select", id = "categorySelect", onchange = "toggleCategoryNewInput(this)" })
+                            <input type="text" name="NewCategoryName" id="NewCategoryName" class="form-control mt-2" style="display:none;" placeholder="@Localization.L("Type new category name (e.g., Rubber, Glass, E-Waste)")" />
+                            <span class="text-muted small d-block mt-1">@Localization.L("Popular"): @Localization.L("Plastic"), @Localization.L("Metal"), @Localization.L("Paper"), @Localization.L("Wood"), @Localization.L("Organic"), @Localization.L("Textile"), @Localization.L("Agricultural")</span>
+                            @Html.ValidationMessageFor(m => m.WasteCategoryId, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Quantity, Unit, Price, Location -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-md-3">
+                            @Html.LabelFor(m => m.Quantity, Localization.L("Quantity"), new { @class = "form-label-custom d-block" })
+                            @Html.TextBoxFor(m => m.Quantity, new { @class = "form-control number-only", type = "number", step = "1", min = "1", placeholder = "1" })
+                            @Html.ValidationMessageFor(m => m.Quantity, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-6 col-md-3">
+                            @Html.LabelFor(m => m.Unit, Localization.L("Unit"), new { @class = "form-label-custom d-block" })
+                            @Html.DropDownListFor(m => m.Unit, (SelectList)ViewBag.UnitList, Localization.L("-- Select Unit --"), new { @class = "form-select", id = "unitSelect", onchange = "toggleUnitNewInput(this)" })
+                            <input type="text" name="NewUnitName" id="NewUnitName" class="form-control mt-2" style="display:none;" placeholder="@Localization.L("Type new unit (e.g., carton, drum)")" />
+                            <span class="text-muted small d-block mt-1">@Localization.L("Popular"): kg, pcs, litre, ton, bag, m</span>
+                            @Html.ValidationMessageFor(m => m.Unit, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-6 col-md-3">
+                            @Html.LabelFor(m => m.PricePerUnit, Localization.L("Price / Unit") + " (MMK)", new { @class = "form-label-custom d-block" })
+                            @Html.TextBoxFor(m => m.PricePerUnit, new { @class = "form-control number-only", type = "number", step = "1", min = "1", placeholder = "1" })
+                            @Html.ValidationMessageFor(m => m.PricePerUnit, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-6 col-md-3">
+                            @Html.LabelFor(m => m.Location, Localization.L("Pickup Location"), new { @class = "form-label-custom d-block" })
+                            @Html.TextBoxFor(m => m.Location, new { @class = "form-control", placeholder = Localization.L("City, Zip Code") })
+                            @Html.ValidationMessageFor(m => m.Location, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Photo & Description -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <label class="form-label-custom d-block" for="imageFile">@Localization.L("Upload Photo")</label>
+                            <input type="file" name="imageFile" id="imageFile" class="form-control" accept="image/*" />
+                            <span class="text-muted small">@Localization.L("Max file size"): 5MB (JPG, PNG).</span>
+                        </div>
+                        <div class="col-md-7">
+                            @Html.LabelFor(m => m.Description, Localization.L("Additional Description"), new { @class = "form-label-custom d-block" })
+                            @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = "2", placeholder = Localization.L("Special handling rules, material conditions...") })
+                            @Html.ValidationMessageFor(m => m.Description, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <!-- Centered Actions Bar -->
+                    <div class="d-flex justify-content-center align-items-center gap-3 border-top pt-3 mt-3" style="border-color: var(--dash-border) !important;">
+                        <a href="@Url.Action("Index", "WasteProducer")" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-semibold">
+                            @Localization.L("Cancel")
+                        </a>
+                        <button type="submit" class="btn btn-success px-5 py-2 rounded-3 shadow-sm fw-semibold" style="background-color: var(--primary-green); border: none;">
+                            <i class="bi bi-check-lg me-1"></i> @Localization.L("Submit Listing")
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pure JavaScript Input Control Guard -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const numericInputs = document.querySelectorAll('input[type="number"], .number-only');
+
+        numericInputs.forEach(input => {
+            // 1. Prevent typing invalid keys: '-', '+', 'e', 'E'
+            input.addEventListener('keydown', function (e) {
+                if (['-', '+', 'e', 'E'].includes(e.key)) {
+                    e.preventDefault();
+                }
+            });
+
+        // 2. Prevent pasting negative numbers or invalid string text
+        input.addEventListener('paste', function (e) {
+            const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+            if (pasteData.includes('-') || pasteData.includes('+') || isNaN(pasteData) || parseFloat(pasteData) < 0) {
+                e.preventDefault();
+            }
+        });
+
+        // 3. Clear or reset input if value drops below 0 on change/blur
+        input.addEventListener('input', function () {
+            if (this.value < 0) {
+                this.value = '';
+            }
+        });
+
+        // 4. Enforce the min attribute on blur/change (prevents entering 0 or less).
+        input.addEventListener('blur', enforceMin);
+        input.addEventListener('change', enforceMin);
+        function enforceMin() {
+            var min = parseFloat(input.getAttribute('min'));
+            if (!isNaN(min) && input.value !== '' && parseFloat(input.value) < min) {
+                input.value = min;
+            }
+            if (input.value === '') {
+                input.value = min;
+            }
+        }
+    });
+    });
+
+    // Show/hide "create new" inputs based on dropdown selection
+    function toggleCategoryNewInput(select) {
+        var show = select.value === '-1';
+        document.getElementById('NewCategoryName').style.display = show ? 'block' : 'none';
+        if (show) {
+            document.getElementById('NewCategoryName').focus();
+        }
+    }
+
+    function toggleUnitNewInput(select) {
+        var show = select.value === '__new__';
+        document.getElementById('NewUnitName').style.display = show ? 'block' : 'none';
+        if (show) {
+            document.getElementById('NewUnitName').focus();
+        }
+    }
+
+    // Set initial visibility on page load
+    document.addEventListener("DOMContentLoaded", function () {
+        var catSel = document.getElementById('categorySelect');
+        var unitSel = document.getElementById('unitSelect');
+        if (catSel) {
+            toggleCategoryNewInput(catSel);
+        }
+        if (unitSel) {
+            toggleUnitNewInput(unitSel);
+        }
+    });
+</script>

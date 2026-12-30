@@ -1,0 +1,116 @@
+@model NationalWasteExchange.ViewModels.MarketplaceViewModel
+
+@{
+    string filterRole = Session["Role"] != null ? Session["Role"].ToString() : "";
+    string profileController = string.Equals(filterRole, "Recycler", StringComparison.OrdinalIgnoreCase)
+        ? "Recycler"
+        : "WasteProducer";
+
+    // A requested distance filter that could not be applied (visitor not signed in,
+    // or no business coordinates) must not silently show unfiltered listings.
+    bool distanceBlocked = Model.DistanceFilterRequested && !Model.DistanceFilterApplied;
+
+    // Send the visitor back to this exact filtered marketplace after signing in,
+    // so the distance filter is applied immediately with their business location.
+    string loginReturnUrl = Url.Action("Index", "Home", new
+    {
+        browse = true,
+        searchQuery = Model.SearchQuery,
+        selectedCategory = Model.SelectedCategory,
+        maxDistanceKm = Model.MaxDistanceKm
+    });
+
+    // Content handed to the clean distance-filter popup rendered by Index.cshtml.
+    string promptState = Model.IsUserLoggedIn ? "location" : "signin";
+    string promptTitle = Model.IsUserLoggedIn
+        ? Localization.L("Add your business location")
+        : Localization.L("Distance filter needs your sign-in");
+    string promptActionLabel = Model.IsUserLoggedIn
+        ? Localization.L("Set business location")
+        : Localization.L("Sign in");
+    string promptActionUrl = Model.IsUserLoggedIn
+        ? Url.Action("BusinessProfile", profileController)
+        : Url.Action("Login", "Account", new { returnUrl = loginReturnUrl });
+}
+
+<!-- FILTER SUMMARY / DISTANCE STATUS (re-rendered with the cards by AJAX) -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <span class="fw-semibold">
+        @if (distanceBlocked)
+        {
+            @Localization.L("Distance filter needs your sign-in")
+        }
+        else if (Model.TotalItems == 0)
+        {
+            @Localization.L("No materials match the current filters.")
+        }
+        else
+        {
+            <span>@Model.TotalItems @Localization.L("materials")</span>
+        }
+    </span>
+
+    @if (Model.DistanceFilterApplied)
+    {
+        <span class="badge rounded-pill text-bg-success">
+            <i class="bi bi-geo-alt me-1"></i>@Model.MaxDistanceKm @Localization.L("km")
+            @if (!string.IsNullOrWhiteSpace(Model.UserLocationName))
+            {
+                <text>@Localization.L("from") @Model.UserLocationName</text>
+            }
+        </span>
+    }
+</div>
+
+@if (distanceBlocked)
+{
+    <!-- Hidden data read by the distance-filter popup in Index.cshtml. It is
+         re-rendered by AJAX, so the popup always reflects the latest filter. -->
+    <div data-distance-prompt="1"
+         data-state="@promptState"
+         data-km="@(Model.MaxDistanceKm.HasValue ? Model.MaxDistanceKm.Value.ToString() : "")"
+         data-title="@promptTitle"
+         data-message="@Model.DistanceFilterMessage"
+         data-action-url="@promptActionUrl"
+         data-action-label="@promptActionLabel"
+         data-later-label="@Localization.L("Not now")"
+         hidden></div>
+
+    <!-- Calm empty state shown after the popup is dismissed. -->
+    <div class="distance-empty-state" role="status">
+        <div class="distance-empty-icon"><i class="bi bi-geo-alt"></i></div>
+        <h5>@promptTitle</h5>
+        <p>@Model.DistanceFilterMessage</p>
+        <a href="@promptActionUrl" class="distance-empty-btn">@promptActionLabel</a>
+    </div>
+}
+else
+{
+    <!-- EXISTING LISTINGS -->
+    <div class="row g-4" id="listingsContainer">
+
+        @Html.Partial("_ListingCards", Model.Listings)
+
+    </div>
+
+    <!-- PAGINATION -->
+    if (Model.TotalPages > 1)
+    {
+        <nav class="mt-4" aria-label="Listing pages" data-total-pages="@Model.TotalPages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item prev-next @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link pagination-link" href="#" data-page="@(Model.Page - 1)">&laquo; @Localization.L("Prev")</a>
+                </li>
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item page-number @(p == Model.Page ? "active" : "")">
+                        <a class="page-link pagination-link" href="#" data-page="@p">@p</a>
+                    </li>
+                }
+                <li class="page-item prev-next @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link pagination-link" href="#" data-page="@(Model.Page + 1)">@Localization.L("Next") &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}

@@ -1,0 +1,1158 @@
+/* ==========================================================================
+   Site-wide responsive overrides
+   Loaded after Bootstrap in every layout (Shared\_*Layout.cshtml).
+   Base root font-size is tuned so the desktop layout is compact and reads
+   well at 100% browser zoom (previously looked best only at ~87%).
+   ============================================================ */
+
+:root {
+  --sidebar-w: 230px;
+  --sidebar-w-lg: 260px;
+}
+
+html { font-size: 15px; -webkit-text-size-adjust: 100%; }
+
+img, svg, video, canvas, iframe, object, embed { max-width: 100%; height: auto; }
+
+.container, .container-fluid { width: 100%; max-width: 100rem; }
+
+.table { width: 100%; }
+.table-responsive, .table-wrap {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1200px) { html { font-size: 15px; } }
+@media (max-width: 992px)  { html { font-size: 14.5px; } }
+
+@media (max-width: 767.98px) {
+  /* prevent iOS Safari zoom-on-focus for form fields */
+  input, select, textarea, .form-control, .form-select { font-size: 16px; }
+
+  /* data tables keep their columns readable; the .table-responsive wrapper
+     provides the single horizontal scrollbar instead of the page */
+  .main-content table.table { white-space: nowrap; }
+}
+
+@media (max-width: 576px) {
+  html { font-size: 14px; }
+  .card-body, .py-4, .px-4, .p-4 { padding: 1rem !important; }
+  .card-footer, .py-3, .px-3, .p-3 { padding: 0.75rem !important; }
+  .mb-4, .my-4 { margin-bottom: 1rem !important; }
+  .mt-4, .my-4 { margin-top: 1rem !important; }
+  .btn { white-space: normal; word-break: break-word; }
+}
+
+@media (max-width: 991.98px) {
+  .map-page { flex-direction: column; height: auto; }
+  .map-sidebar { width: 100% !important; max-width: none; max-height: 260px; }
+  #mapCanvas { height: 420px; }
+}
+
+/* ==========================================================================
+   Global layout guards (safe at every width and at 80-100% browser zoom)
+   ========================================================================== */
+
+html, body {
+  max-width: 100%;
+  /* Fallback for browsers without overflow clipping support. */
+  overflow-x: hidden;
+  /* `clip` contains accidental horizontal overflow without creating a scroll
+     container, so position: sticky continues to work for the top navigation. */
+  overflow-x: clip !important;
+}
+
+img, svg, video, canvas, iframe, object, embed {
+  max-width: 100%;
+}
+
+.main-content,
+.app-body-container,
+.dashboard-wrapper,
+.container,
+.container-fluid {
+  min-width: 0;
+}
+
+/* Flex/grid children must be allowed to shrink below their content width. */
+.row > * {
+  min-width: 0;
+}
+
+.card,
+.content-card,
+.card-body {
+  min-width: 0;
+}
+
+.card-body > * {
+  max-width: 100%;
+}
+
+/* Long words, emails and URLs should wrap instead of widening the page. */
+.card-title,
+.card-text,
+.list-group-item,
+td,
+th,
+p,
+h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* Forms and buttons never extend past their column. */
+.form-control,
+.form-select,
+.input-group,
+.btn {
+  max-width: 100%;
+}
+
+/* Dropdowns stay inside the viewport on phones. */
+.dropdown-menu {
+  max-width: calc(100vw - 24px);
+}
+
+/* Tables always scroll inside their card instead of clipping the page. */
+.table-responsive {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive > .table {
+  margin-bottom: 0;
+}
+
+/* Full-page forms (Login/Register) place a .row directly in the public
+   .main-content. Remove the negative gutters there only, so the card never
+   hangs off the viewport while dashboard rows keep their normal gutters. */
+.main-content.bg-light-subtle > .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Home page: keep the hero full-bleed, but give the rest of the page the same
+   gutters/max-width as every other page so cards are never cut off.
+   -------------------------------------------------------------------------- */
+
+.home-page > #marketplace,
+.home-page > .about-section {
+  width: min(100% - 2rem, 100rem);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (max-width: 575.98px) {
+  .home-page > #marketplace,
+  .home-page > .about-section {
+    width: calc(100% - 1.5rem);
+  }
+
+  .home-page .marketplace-search {
+    padding: 18px;
+  }
+}
+
+/* Bootstrap 5.3 has no responsive width utility; this restores the intended
+   desktop behaviour for navbar buttons that are full-width on mobile. */
+@media (min-width: 992px) {
+  .w-lg-auto {
+    width: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard top bars: let the brand shrink/truncate so the language switcher
+   and account menu always stay on screen.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 991.98px) {
+  .top-navbar,
+  .navbar-custom {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  /* Dashboard bars have no collapsible menu, so keep them on one row. The
+     public navbar still needs to wrap its expanded mobile menu. */
+  .navbar-custom:not(.navbar-expand-lg) {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .top-navbar > .container-fluid {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .top-navbar > .container-fluid > div:first-child,
+  .navbar-custom:not(.navbar-expand-lg) > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .top-navbar > .container-fluid > div:last-child,
+  .navbar-custom:not(.navbar-expand-lg) > div:last-child {
+    flex: 0 0 auto;
+  }
+
+  .top-navbar .navbar-brand,
+  .navbar-custom:not(.navbar-expand-lg) .navbar-brand {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .top-navbar .navbar-brand > span,
+  .navbar-custom:not(.navbar-expand-lg) .navbar-brand > span {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .top-navbar,
+  .navbar-custom {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .lang-switcher .lang-cur > span:not(.lang-code) {
+    display: none;
+  }
+
+  .lang-switcher .lang-btn {
+    padding: 0 11px;
+    gap: 7px;
+  }
+
+  .top-navbar .navbar-brand,
+  .navbar-custom .navbar-brand {
+    font-size: 1rem;
+  }
+}
+
+/* Desktop/tablet keep Log In and Get Started as direct flex items. */
+.nav-auth-actions {
+  display: contents;
+}
+
+/* --------------------------------------------------------------------------
+   Public header on phones and small tablets: compact bar, tap-to-open panel
+   --------------------------------------------------------------------------
+   The bottom tab bar hides the hamburger on dashboard layouts, but the public
+   navbar still needs one: its menu holds the language switcher and the
+   sign-in buttons. The panel floats under the bar, so opening it never pushes
+   the page content down. */
+
+@media (max-width: 991.98px) {
+  body.has-mobile-tabbar .navbar-custom.navbar-expand-lg .navbar-toggler {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .32);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .08);
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-toggler:focus {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .18);
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-toggler-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .navbar-custom.navbar-expand-lg {
+    min-height: 54px;
+  }
+
+  .navbar-custom.navbar-expand-lg > .container-fluid {
+    flex-wrap: nowrap;
+    gap: .5rem;
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-brand {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-brand > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Overlay panel instead of an in-flow collapse. */
+  .navbar-custom.navbar-expand-lg .navbar-collapse#mainNav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1035;
+    margin: 0;
+    padding: .85rem 1rem 1rem;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 0 0 18px 18px;
+    background:
+      radial-gradient(120% 160% at 100% -30%, rgba(70, 155, 115, .38), transparent 58%),
+      linear-gradient(150deg, #1e4a37 0%, #16392b 48%, #0f2c21 100%);
+    box-shadow: 0 22px 40px rgba(9, 34, 24, .38);
+  }
+
+  #mainNav > div {
+    width: 100%;
+    align-items: stretch !important;
+    gap: .55rem !important;
+  }
+
+  /* Language switcher reads as a full-width row. */
+  #mainNav .lang-switcher,
+  #mainNav .lang-switcher .lang-btn {
+    width: 100%;
+  }
+
+  #mainNav .lang-switcher .lang-btn {
+    height: 42px;
+    justify-content: flex-start;
+  }
+
+  #mainNav .lang-switcher .lang-btn::after {
+    margin-left: auto;
+  }
+
+  /* Log In and Get Started share one row instead of each taking a full-width
+     row of its own. */
+  #mainNav .nav-auth-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .5rem;
+    width: 100%;
+  }
+
+  #mainNav .btn {
+    width: 100%;
+    min-height: 42px;
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sticky navigation
+   Public and dashboard top bars stay visible while the page scrolls.
+   -------------------------------------------------------------------------- */
+
+.navbar-custom,
+.top-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+@media (min-width: 992px) {
+  /* Keep the dashboard sidebar directly below the sticky top bar. */
+  .app-body-container > .sidebar {
+    top: 60px;
+    height: calc(100vh - 60px);
+  }
+}
+
+/* ==========================================================================
+   Myanmar (Burmese) typography
+   The bundled face is restricted to the Myanmar Unicode ranges, so Latin text
+   keeps the existing Segoe UI/Tahoma stack while Burmese glyphs use Noto Sans
+   Myanmar with its OpenType shaping. Only Burmese pages receive these rules.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  src: url("../fonts/noto-sans-myanmar/NotoSansMyanmar-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: swap;
+  unicode-range: U+1000-109F, U+200C-200D, U+25CC, U+A92E, U+A9E0-A9FE, U+AA60-AA7F, U+116D0-116E3;
+}
+
+html[lang="my"] {
+  /* Bootstrap-based components resolve their family from these tokens. */
+  --bs-font-sans-serif: "Noto Sans Myanmar", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+}
+
+html[lang="my"] body,
+html[lang="my"] .tprofile {
+  font-family: var(--bs-font-sans-serif);
+  /* Burmese stacked vowel/tone marks need more leading than Latin text. */
+  line-height: 1.65;
+}
+
+html[lang="my"] :is(h1, h2, h3, h4, h5, h6) {
+  /* Myanmar tone marks sit above and below the baseline; 1.35 clips the
+     stacked marks on multi-line headings. `!important` also overrides the
+     tighter per-page heading styles for Burmese only. */
+  line-height: 1.55 !important;
+  letter-spacing: normal;
+}
+
+html[lang="my"] .hero-title {
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+html[lang="my"] .navbar-brand {
+  line-height: 1.35;
+}
+
+html[lang="my"] .lang-switcher .lang-btn,
+html[lang="my"] .lang-switcher .lang-text {
+  line-height: 1.35;
+}
+
+/* Burmese labels are longer than their English counterparts. Between the
+   navbar-expand breakpoint (992px) and full desktop width they need slightly
+   tighter type and no wrapping so the 58px bar never grows or overlaps. */
+@media (min-width: 992px) and (max-width: 1279.98px) {
+  html[lang="my"] .navbar-custom .container-fluid {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  html[lang="my"] .navbar-custom .navbar-brand {
+    font-size: 15.5px;
+    white-space: nowrap;
+  }
+
+  html[lang="my"] .navbar-custom .navbar-nav {
+    margin-left: .75rem !important;
+    column-gap: .5rem !important;
+  }
+
+  html[lang="my"] .navbar-custom .navbar-nav .nav-link {
+    font-size: 12.5px;
+    line-height: 1.4;
+    padding: .5rem 3px;
+    white-space: nowrap;
+  }
+
+  html[lang="my"] .navbar-custom .btn {
+    font-size: 12px;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  html[lang="my"] .navbar-custom .btn-outline-light {
+    margin-right: .35rem !important;
+  }
+
+  html[lang="my"] .lang-switcher .lang-btn {
+    height: 36px;
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  /* The "MY" code is redundant next to the Burmese label; dropping it keeps
+     Login / Get Started on one line at 1024px. */
+  html[lang="my"] .lang-switcher .lang-code {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Phone polish
+   Secondary/decorative information is removed and dense data tables are made
+   readable on phones only. Every rule below is inside a max-width query, so
+   the laptop/desktop layout is unchanged.
+   ========================================================================== */
+
+@media (max-width: 767.98px) {
+  /* Dashboard top bars: the long product name was clipped to "Waste Mat..."
+     next to the notification, language and account controls. Keep the logo,
+     drop the wordmark on phones. */
+  .top-navbar .navbar-brand > span,
+  .navbar-custom:not(.navbar-expand-lg) .navbar-brand > span {
+    display: none !important;
+  }
+
+  .top-navbar .navbar-brand,
+  .navbar-custom:not(.navbar-expand-lg) .navbar-brand {
+    gap: 0 !important;
+  }
+
+  /* Data tables: let text wrap so columns are not cut off at the card edge.
+     The .table-responsive wrapper still offers scrolling as a fallback. */
+  .main-content table.table {
+    white-space: normal;
+  }
+
+  .main-content .table-responsive > .table {
+    font-size: 0.88rem;
+  }
+
+  .main-content .table-responsive > .table > :is(thead, tbody) > tr > :is(th, td) {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
+
+  /* Admin -> Users & Roles: company, registration number, phone number and
+     the product count are supporting details. Name, role and actions stay. */
+  #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(2),
+  #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(3),
+  #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(4),
+  #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(6) {
+    display: none;
+  }
+
+  /* Admin -> Listing approvals: thumbnails are hover previews on desktop and
+     the category label is secondary; title, quantity, price and the
+     approve/reject actions remain. The details column moves into the title
+     cell as a link on phones so the row still fits. */
+  #approvalsTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(1),
+  #approvalsTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(3),
+  #approvalsTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(6) {
+    display: none;
+  }
+
+  /* Keep title, quantity, price and actions on one phone-width row. */
+  #approvalsTable > :is(thead, tbody) > tr > :is(th, td) {
+    padding-left: .35rem !important;
+    padding-right: .35rem !important;
+  }
+
+  #approvalsTable {
+    font-size: .86rem;
+  }
+
+  #approvalsTable thead th {
+    font-size: .7rem;
+  }
+
+  #approvalsTable .btn {
+    white-space: nowrap;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.75rem;
+  }
+
+  /* Admin -> Reports: the order id and date are secondary on a phone. */
+  #recentOrdersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(1),
+  #recentOrdersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(6) {
+    display: none;
+  }
+
+  #recentOrdersTable .text-truncate {
+    max-width: none !important;
+    white-space: normal;
+  }
+
+  /* Producer -> Reports: same treatment for the recent orders table. */
+  #producerRecentOrdersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(1),
+  #producerRecentOrdersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(6) {
+    display: none;
+  }
+
+  #producerRecentOrdersTable .text-truncate {
+    max-width: none !important;
+    white-space: normal;
+  }
+
+  /* Producer/Admin order cards: the <colgroup> keeps the desktop column
+     widths, but it squeezed the stacked mobile cards into a sliver. */
+  .orders-table {
+    display: block;
+    width: 100%;
+  }
+
+  .orders-table colgroup {
+    display: none;
+  }
+
+  .orders-table tbody {
+    width: 100%;
+  }
+
+  /* Producer -> Manage product: rows already collapse into cards; the image
+     row is purely decorative (and showed a broken placeholder). */
+  .listings-table > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(1) {
+    display: none;
+  }
+
+  /* Recycler dashboards: the #order column is secondary; the product, status
+     and action stay visible without horizontal scrolling. */
+  .recycler-orders-table > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(1) {
+    display: none;
+  }
+
+  /* Producer -> Pickup history: the date is secondary; product, source and
+     status stay visible without horizontal scrolling. */
+  .pickup-history-table > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(3) {
+    display: none;
+  }
+
+  /* Burmese tab labels are much longer than their English counterparts, so
+     the bar gives them the full slot width (no side padding) and keeps each
+     label on one line. The longest ones trim with an ellipsis on very narrow
+     phones instead of wrapping and crowding the icons. */
+  body .mobile-tabbar {
+    gap: 1px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  body .mobile-tabbar-link {
+    padding: 3px 0;
+    gap: 2px;
+  }
+
+  html[lang="my"] .mobile-tabbar-link .mtb-label {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: .52rem;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  html[lang="my"] .mobile-tabbar-link {
+    font-size: .52rem;
+  }
+
+  html[lang="my"] .mobile-tabbar-link i {
+    font-size: 1.2rem;
+  }
+}
+
+/* ==========================================================================
+   Phone polish pass 2
+   Mobile-only refinements: fewer secondary sentences, two-up metric cards,
+   compact tables and tighter cards. Nothing outside the media query changes,
+   so the desktop layout is untouched.
+   ========================================================================== */
+
+@media (max-width: 575.98px) {
+
+  /* --- Page headings: keep the title, drop the explanatory sentence --- */
+  .main-content :is(h1, h2, h3, h4) + p.text-muted {
+    display: none !important;
+  }
+
+  /* --- Tighter vertical rhythm on phones --- */
+  .main-content .row.g-3 {
+    --bs-gutter-y: .6rem;
+  }
+
+  .main-content .card-body {
+    padding: .9rem !important;
+  }
+
+  /* --- Dashboard metric cards: two per row instead of one huge card --- */
+  .main-content .row.g-3:has(> [class*="col-"] > :is(.card-custom-dash, .stat-card)) > [class*="col-sm-6"],
+  .main-content .row.g-3:has(> [class*="col-"] > :is(.card-custom-dash, .stat-card)) > [class*="col-md-6"] {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  /* The admin dashboard has three metrics; let the odd one span the row. */
+  .main-content .row.g-3:has(> [class*="col-"] > .stat-card) > [class*="col-md-6"]:last-child:nth-child(odd) {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .main-content .row.g-3 .card-custom-dash .card-body {
+    padding: .7rem .75rem !important;
+  }
+
+  .main-content .row.g-3 .card-custom-dash .card-body > .d-flex {
+    gap: .1rem;
+  }
+
+  .main-content .row.g-3 [class*="icon-box-"] {
+    padding: .6rem !important;
+    margin-right: .5rem !important;
+    flex: 0 0 auto;
+  }
+
+  .main-content .row.g-3 [class*="icon-box-"] i {
+    font-size: 1.05rem !important;
+  }
+
+  .main-content .row.g-3 .card-custom-dash h3 {
+    font-size: 1.15rem;
+  }
+
+  .main-content .stat-card {
+    padding: 12px 13px;
+    gap: 10px;
+  }
+
+  .main-content .stat-icon {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+
+  .main-content .stat-title {
+    font-size: .72rem;
+    line-height: 1.25;
+  }
+
+  .main-content .stat-value {
+    font-size: 1.15rem;
+  }
+
+  /* --- Analytics: drop the helper captions and shorten the chart --- */
+  .analytics-section-sub,
+  .analytics-chart-sub {
+    display: none !important;
+  }
+
+  .analytics-chart-area {
+    height: 220px !important;
+  }
+
+  /* --- Tables: compact type, actions never wrap into stacked words --- */
+  .main-content .table-responsive > .table {
+    font-size: .8rem;
+  }
+
+  .main-content .table-responsive > .table > :is(thead, tbody) > tr > :is(th, td) {
+    padding: .55rem .4rem;
+    vertical-align: middle;
+  }
+
+  .main-content .table-responsive .btn {
+    white-space: nowrap;
+    font-size: .72rem;
+    padding: .25rem .45rem;
+  }
+
+  .main-content .table-responsive .badge {
+    font-size: .68rem;
+  }
+
+  /* Listing approvals: the rejection note repeats what the details popup
+     already shows, so it is hidden on a phone. */
+  #approvalsTable .alert-danger {
+    display: none !important;
+  }
+
+  #approvalsTable .btn {
+    padding: .25rem .4rem;
+    font-size: .7rem;
+  }
+
+  /* --- Public home --- */
+  .hero-description {
+    display: none !important;
+  }
+
+  .nwe-hero-content {
+    padding: 26px 20px;
+  }
+
+  .hero-badge {
+    font-size: .72rem;
+    padding: .3rem .7rem;
+  }
+
+  #marketplace .listing-section-header > div > span:last-child,
+  #marketplace .search-heading p,
+  #marketplace .listing-section-header h3:empty {
+    display: none !important;
+  }
+
+  .nearby-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .listing-card .listing-thumb {
+    height: 132px !important;
+  }
+
+  .listing-email {
+    display: none !important;
+  }
+
+  .listing-card .p-3 {
+    padding: .8rem !important;
+  }
+
+  .listing-card h5 {
+    font-size: .92rem;
+  }
+
+  /* --- Public content pages --- */
+  .faq-lead,
+  .ab-hero-description {
+    display: none !important;
+  }
+
+  .ab-hero-content {
+    padding: 24px 20px;
+  }
+
+  /* --- Forms: drop lock notes and decorative upload hints --- */
+  .main-content .input-group + small.text-muted,
+  .bp-hint,
+  .bp-map-hint,
+  .cm-detail-foot .form-text {
+    display: none !important;
+  }
+
+  /* Smaller pinned-location maps on phones */
+  #bizMap,
+  #regMap,
+  #pickupMap {
+    height: 240px !important;
+  }
+
+  /* Empty tables: the message should read as a plain note, not as a second
+     white card nested inside the panel. */
+  .main-content .table-responsive tbody > tr:has(> td[colspan]) {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .main-content .table-responsive tbody > tr > td[colspan] {
+    padding: 1.4rem .75rem !important;
+    font-size: .85rem;
+  }
+
+  /* Report KPI numbers sit two-up, so the desktop display size is too big. */
+  .main-content .row.g-3 .fs-3 {
+    font-size: 1.1rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  /* Dashboard leads that repeat the page title in a tinted sentence. */
+  .main-content h2 + p[style*="--dash-text-muted"],
+  .main-content h3 + p[style*="--dash-text-muted"],
+  .bp-sub {
+    display: none !important;
+  }
+
+  /* Payment settings: one slick row per method instead of two stacked rows. */
+  .main-content .pay-method-row {
+    padding: 10px 12px;
+  }
+
+  .main-content .pay-method-main {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .main-content .pay-method-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .main-content .pay-method-name {
+    min-width: 0;
+  }
+
+  .main-content .pay-method-title {
+    font-size: .9rem;
+  }
+
+  .main-content .pay-method-qr {
+    order: 0;
+    width: auto;
+    padding-left: 0;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  /* The dashed empty QR box is only decoration; the upload button is the
+     action. A real uploaded QR keeps a small thumbnail. */
+  .main-content .qr-mini:not(.has-qr) {
+    display: none;
+  }
+
+  .main-content .qr-mini.has-qr {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+  }
+
+  .main-content .pay-upload {
+    padding: 5px 8px;
+    font-size: .72rem;
+    white-space: nowrap;
+  }
+
+  .main-content .qr-file-name {
+    display: none;
+  }
+}
+
+
+/* -------------------------------------------------------------------------
+   Phone polish pass 3: full-height dialog sheets + no page footer
+   ------------------------------------------------------------------------- */
+@media (max-width: 575.98px) {
+    /* The fixed tab bar already covers navigation on a phone, so the
+       copyright footer only eats vertical space. */
+    footer {
+        display: none !important;
+    }
+
+    /* Phones cannot afford a fixed, nine-layer background: every dialog
+       open repaints it and the screen visibly stutters. A flat sage
+       canvas looks the same at phone size and paints in one pass.
+       (html body raises specificity above the theme's own body rule.) */
+    html body {
+        background: var(--ht-canvas, #e9edea) !important;
+    }
+
+    /* A frosted, fixed tab bar re-blurs every frame behind a dialog; a
+       solid bar paints once. */
+    .mobile-tabbar {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: #ffffff !important;
+    }
+
+    /* Open and close dialogs instantly on phones. The fade/transform
+       transition is what makes low-end devices drop frames. */
+    .modal.fade,
+    .modal.fade .modal-dialog,
+    .modal-backdrop.fade {
+        transition: none !important;
+    }
+
+    /* A full-height sheet needs no expensive 70px drop shadow. */
+    .modal-fullscreen-sm-down .modal-content {
+        box-shadow: none !important;
+    }
+
+    .modal-fullscreen-sm-down .modal-body {
+        overscroll-behavior: contain;
+    }
+
+    /* User details dialog: turn it into a full-height sheet so the header
+       and the Close button stay reachable while the details scroll. */
+    .modal-fullscreen-sm-down .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: #f8fbf9 !important;
+    }
+
+    .modal-fullscreen-sm-down .modal-header {
+        border-radius: 0 !important;
+        padding: .9rem 1.1rem;
+    }
+
+    .modal-fullscreen-sm-down .modal-footer {
+        border-radius: 0 !important;
+        padding: .65rem 1.1rem calc(.65rem + env(safe-area-inset-bottom, 0px));
+        background: #ffffff !important;
+    }
+
+    .modal-fullscreen-sm-down .modal-body {
+        padding: 1rem 1.1rem !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Read the label/value pairs as a tight two-column list instead of a
+       long stack of fourteen rows. */
+    .modal-fullscreen-sm-down .modal-body dl.row {
+        display: grid;
+        grid-template-columns: minmax(88px, 38%) 1fr;
+        column-gap: .85rem;
+        row-gap: 0;
+        margin: 0 !important;
+    }
+
+    .modal-fullscreen-sm-down .modal-body dl.row > dt,
+    .modal-fullscreen-sm-down .modal-body dl.row > dd {
+        width: auto !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: .84rem;
+        line-height: 1.4;
+    }
+
+    .modal-fullscreen-sm-down .modal-body dl.row > dt {
+        padding-top: .5rem !important;
+        color: #6c7d74 !important;
+        font-weight: 500;
+    }
+
+    .modal-fullscreen-sm-down .modal-body dl.row > dd {
+        padding-top: .5rem !important;
+        padding-bottom: .5rem !important;
+        border-bottom: 1px solid #e6efe9;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================================================
+   Zoom parity and tablet polish (2026-12-14)
+   Keeps the layout that looks right at ~90% / 1518px equally readable at
+   100% / 1366px, and removes the ragged card rows on tablets.
+   ========================================================================== */
+
+/* Admin -> Users & Roles: all seven columns fit at 1280-1366px without an
+   inner horizontal scrollbar; on tablets the secondary columns are hidden
+   so Name, Phone, Role and Actions stay visible without scrolling. */
+@media (min-width: 768px) and (max-width: 1399.98px) {
+    #usersTable > :is(thead, tbody) > tr > :is(th, td) {
+        padding-left: .65rem !important;
+        padding-right: .65rem !important;
+    }
+
+    #usersTable {
+        font-size: .88rem;
+    }
+
+    #usersTable > thead > tr > th {
+        font-size: .76rem;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(2),
+    #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(3),
+    #usersTable > :is(thead, tbody) > tr > :is(th, td):not([colspan]):nth-child(6) {
+        display: none;
+    }
+}
+
+/* Admin dashboard workflow tables: at 1366px the Qty column used to break
+   "1500 kg" onto a second line while 1518px kept it on one line. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .main-content .row.g-4 > .col-lg-6 .table > :is(thead, tbody) > tr > :is(th, td) {
+        padding-left: .6rem;
+        padding-right: .6rem;
+    }
+
+    .main-content .row.g-4 > .col-lg-6 .table > :is(thead, tbody) > tr > :is(th, td):last-child {
+        white-space: nowrap;
+    }
+}
+
+/* Admin data tables on 992-1199px laptops: Listing Approvals and Platform
+   Reports used to overflow their card by 6-13px, showing a stray inner
+   scrollbar. A slightly denser table removes it; genuinely wide tables on
+   smaller tablets still scroll inside .table-responsive as intended. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .main-content .table > :is(thead, tbody) > tr > :is(th, td) {
+        padding-left: .45rem !important;
+        padding-right: .45rem !important;
+    }
+
+    .main-content .table {
+        font-size: .84rem;
+    }
+
+    .main-content .table > thead > tr > th {
+        font-size: .74rem;
+    }
+}
+
+/* Public header: shortcut links and auth buttons fit one row at 992-1199px
+   instead of wrapping "Nearby Map", "Log In" and "Get Started" onto two
+   lines. Matches the existing Burmese sizing rules below 1280px. */
+@media (min-width: 992px) {
+    .navbar-custom.navbar-expand-lg .navbar-nav .nav-link {
+        white-space: nowrap;
+    }
+
+    .navbar-custom.navbar-expand-lg .nav-auth-actions .btn {
+        white-space: nowrap;
+        flex: 0 0 auto;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .navbar-custom.navbar-expand-lg > .container-fluid {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    .navbar-custom.navbar-expand-lg .navbar-brand {
+        font-size: 18px;
+    }
+
+    .navbar-custom.navbar-expand-lg .navbar-brand .brand-logo {
+        width: 30px;
+        height: 30px;
+    }
+
+    .navbar-custom.navbar-expand-lg .navbar-nav {
+        margin-left: .75rem !important;
+        column-gap: .65rem !important;
+    }
+
+    .navbar-custom.navbar-expand-lg .navbar-nav .nav-link {
+        padding-left: .35rem;
+        padding-right: .35rem;
+        font-size: .92rem;
+    }
+}
+
+/* Recycler dashboard: three metric cards sat in a four-column grid and two
+   lifetime cards sat in a three-column grid, leaving empty columns. Share
+   each row evenly between the cards that actually exist. */
+@media (min-width: 992px) {
+    .main-content .row.g-3:has(> .col-lg-3:nth-child(3):last-child > .card-custom-dash) > .col-lg-3 {
+        flex: 0 0 33.333333%;
+        max-width: 33.333333%;
+    }
+}
+
+@media (min-width: 768px) {
+    .main-content .row.g-3:has(> .col-md-4:nth-child(2):last-child > .card-custom-dash) > .col-md-4 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+@media (max-width: 991.98px) {
+    /* An odd last metric card spans the row instead of leaving a hole. */
+    .main-content .row.g-3:has(> [class*="col-"] > .card-custom-dash) > [class*="col-"]:last-child:nth-child(odd) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .main-content .row.g-3:has(> .col-md-6 > .stat-card) > .col-md-6:last-child:nth-child(odd) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+/* Producer dashboard on 992-1199px tablets: four metric cards were squeezed
+   into ~188px columns next to the sidebar; use two columns until 1200px. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .main-content .row.g-3:has(> .col-lg-3:nth-child(4):last-child > .card-custom-dash) > .col-lg-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}

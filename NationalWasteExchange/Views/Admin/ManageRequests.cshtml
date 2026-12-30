@@ -1,0 +1,647 @@
+﻿@model IEnumerable<NationalWasteExchange.Models.Order>
+@using NationalWasteExchange.Models
+
+@{
+    ViewBag.Title = Localization.L("Transactions");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var listingById = ViewBag.ListingById as Dictionary<int, WasteListing>;
+    var buyerUsers = ViewBag.BuyerUsers as Dictionary<int, User>;
+    var buyerProfiles = ViewBag.BuyerProfiles as Dictionary<int, BusinessProfile>;
+    var producerUsers = ViewBag.ProducerUsers as Dictionary<int, User>;
+    var producerProfiles = ViewBag.ProducerProfiles as Dictionary<int, BusinessProfile>;
+    var selectedStatus = ViewBag.SelectedStatus as string ?? string.Empty;
+}
+
+<style>
+    /* Soft status pills: colour lives in the text and border only, so the table
+       stays quiet instead of showing filled green/red/grey boxes. */
+    .status-pill {
+        font-weight: 600;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: .3rem .65rem;
+        background: transparent !important;
+    }
+
+    .status-pending {
+        color: #8a5a12;
+        border-color: #efdcb8;
+    }
+
+    .status-accepted {
+        color: #146c43;
+        border-color: #b9dcc9;
+    }
+
+    .status-rejected {
+        color: #9d3a34;
+        border-color: #f1c9c6;
+    }
+
+    .status-neutral {
+        color: #51605a;
+        border-color: #dbe4df;
+    }
+
+    /* Order Status and Payment columns: neutral text with no pill background.
+       Only the two success states, Completed and Paid, stay green. */
+    .orders-table td:nth-child(4) .status-pill,
+    .orders-table td:nth-child(5) .status-pill {
+        border-radius: 0;
+        border: 0 !important;
+        background: transparent !important;
+        color: #17251f;
+    }
+
+    .orders-table td:nth-child(4) .status-success,
+    .orders-table td:nth-child(5) .status-success {
+        color: #146c43;
+    }
+
+    /* Those two columns use the same text size as the rest of the row */
+    .orders-table td:nth-child(4) *,
+    .orders-table td:nth-child(5) * {
+        font-size: inherit !important;
+    }
+
+    /* Compact status filter that sits beside the page title. */
+    body .status-filter {
+        width: 155px;
+        min-width: 0;
+        padding: .28rem .65rem;
+        font-size: .85rem;
+        line-height: 1.4;
+        border-radius: 9px !important;
+        background-color: #ffffff !important;
+        border: 1px solid #dce7e1 !important;
+        box-shadow: none !important;
+    }
+
+    body .status-filter:focus {
+        box-shadow: 0 0 0 .15rem rgba(27, 131, 84, .15) !important;
+        border-color: #9fd0b6 !important;
+    }
+
+    /* Flat white table: no hover wash, no filled header and no grey overlay. */
+    .orders-card {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #edf2ef;
+        box-shadow: none;
+        background: #ffffff;
+    }
+
+    .orders-table {
+        --bs-table-bg: #ffffff;
+        --bs-table-accent-bg: transparent;
+        background-color: #ffffff;
+    }
+
+    .orders-table > :not(caption) > * > * {
+        background-color: #ffffff;
+        box-shadow: none !important;
+    }
+
+    .orders-table > tbody > tr:hover > * {
+        background-color: #ffffff !important;
+        box-shadow: none !important;
+    }
+
+    .orders-table thead th {
+        background-color: #ffffff !important;
+        color: #607069;
+        font-size: .78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+        border-bottom: 1px solid #dce7e1;
+    }
+
+    .orders-table tbody td {
+        border-color: #eef2f0;
+    }
+
+    .orders-table tbody tr:last-child > td {
+        border-bottom: 0;
+    }
+
+    /* Monitoring cards: one neutral surface, no bright metric colours. */
+    .stat-card {
+        background: #ffffff;
+        border: 1px solid #dce7e1;
+        border-radius: 12px;
+        box-shadow: none;
+    }
+
+    .stat-value {
+        color: #17251f;
+    }
+
+    /* Transaction details dialog: seller / buyer information cards. */
+    .order-party-card {
+        background: #f7fbf8;
+        border: 1px solid #dfeae3;
+        border-radius: 12px;
+        padding: .9rem 1rem;
+        height: 100%;
+    }
+
+    .order-party-card .party-label {
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    /* Desktop/tablet: the page scrolls normally and the column headings stay
+       pinned just below the sticky top navigation bar. */
+    @@media (min-width: 768px) {
+        body .orders-card {
+            overflow: visible !important;
+        }
+
+        .orders-scroll {
+            max-height: none;
+            overflow: visible;
+        }
+
+        body .orders-table > thead > tr > th {
+            position: sticky;
+            top: 65px;
+            z-index: 3;
+            background: #ffffff !important;
+            box-shadow: inset 0 -1px 0 #dce7e1;
+        }
+    }
+
+    /* Small screens: turn rows into stacked cards */
+    @@media (max-width: 767.98px) {
+        .orders-card .table-responsive {
+            overflow-x: visible;
+        }
+
+        .orders-table thead {
+            display: none;
+        }
+
+        .orders-table tbody {
+            display: block;
+            padding: .75rem;
+        }
+
+        .orders-table tr {
+            display: block;
+            margin-bottom: .75rem;
+            border: 1px solid #e7ede9;
+            border-radius: 12px;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        .orders-table tr:last-child {
+            margin-bottom: 0;
+        }
+
+        .orders-table td {
+            display: block;
+            width: 100%;
+            padding: .55rem .9rem;
+            border: 0;
+            border-bottom: 1px solid #f1f4f2;
+            text-align: left;
+        }
+
+        .orders-table tr td:last-child {
+            border-bottom: 0;
+        }
+
+        .orders-table td::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: .15rem;
+            color: #8a968f;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        .orders-table td[colspan]::before {
+            content: none;
+        }
+
+        .orders-table td[colspan] {
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+    }
+
+    /* Phone: a compact two-column card; the product takes the full width,
+       quantity/total share one row and the two pills share the next. */
+    @@media (max-width: 575.98px) {
+        .orders-table tr {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: .6rem;
+            padding: .1rem 0 .35rem;
+        }
+
+        .orders-table td {
+            padding: .3rem .85rem 0;
+            border-bottom: 0;
+        }
+
+        .orders-table td::before {
+            display: inline;
+            margin-right: .3rem;
+            font-size: .68rem;
+        }
+
+        .orders-table td:nth-child(1) {
+            grid-column: 1 / -1;
+            padding-top: .65rem;
+            font-size: .9rem;
+            line-height: 1.35;
+        }
+
+        .orders-table td:nth-child(1)::before {
+            content: none;
+        }
+
+        .orders-table td:nth-child(4)::before,
+        .orders-table td:nth-child(5)::before,
+        .orders-table td:nth-child(6)::before {
+            content: none;
+        }
+
+        .orders-table td:nth-child(6) {
+            grid-column: 1 / -1;
+            padding-top: .55rem;
+            padding-bottom: .6rem;
+            text-align: right;
+        }
+
+        .orders-table td[colspan] {
+            grid-column: 1 / -1;
+            padding: 1.4rem .75rem;
+        }
+    }
+</style>
+
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Transactions")</h3>
+        <p class="text-muted mb-0">@Localization.L("Every marketplace order and where it currently stands").</p>
+    </div>
+    <form method="get" action="@Url.Action("ManageRequests", "Admin")" class="d-flex align-items-center gap-2 flex-wrap">
+        <label for="orderStatusFilter" class="form-label small text-muted fw-semibold mb-0 text-nowrap">@Localization.L("Order Status")</label>
+        <select id="orderStatusFilter" name="status" class="form-select form-select-sm status-filter" onchange="this.form.submit()">
+            <option value="">@Localization.L("All Statuses")</option>
+            <option value="Pending" @(selectedStatus == "Pending" ? "selected" : "")>@Localization.L("Pending")</option>
+            <option value="Accepted" @(selectedStatus == "Accepted" ? "selected" : "")>@Localization.L("Accepted")</option>
+            <option value="Completed" @(selectedStatus == "Completed" ? "selected" : "")>@Localization.L("Completed")</option>
+            <option value="Rejected" @(selectedStatus == "Rejected" ? "selected" : "")>@Localization.L("Rejected")</option>
+            <option value="Cancelled" @(selectedStatus == "Cancelled" ? "selected" : "")>@Localization.L("Cancelled")</option>
+            <option value="Expired" @(selectedStatus == "Expired" ? "selected" : "")>@Localization.L("Expired")</option>
+        </select>
+        <span class="small text-muted text-nowrap">@Localization.L("Showing") @ViewBag.FilteredOrderCount @Localization.L("of") @ViewBag.TotalOrderCount</span>
+    </form>
+</div>
+
+<div class="card orders-card border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive orders-scroll">
+            <table class="table orders-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3 py-3">@Localization.L("Product")</th>
+                        <th class="py-3">@Localization.L("Qty")</th>
+                        <th class="py-3">@Localization.L("Total")</th>
+                        <th class="py-3">@Localization.L("Order Status")</th>
+                        <th class="py-3">@Localization.L("Payment")</th>
+                        <th class="pe-3 py-3">@Localization.L("View Details")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var order in Model)
+                        {
+                            var status = string.IsNullOrEmpty(order.Status) ? "Pending" : order.Status;
+                            var payment = string.IsNullOrEmpty(order.PaymentStatus) ? "Requested" : order.PaymentStatus;
+
+                            var displayQty = order.RequestedQuantity == Math.Truncate(order.RequestedQuantity)
+                                ? order.RequestedQuantity.ToString("N0")
+                                : order.RequestedQuantity.ToString("N2");
+                            var unitText = !string.IsNullOrEmpty(order.Unit)
+                                ? order.Unit
+                                : (ViewBag.Units.ContainsKey(order.ProductID) ? ViewBag.Units[order.ProductID] : Localization.L("units"));
+
+                            // Seller + buyer cards for the details dialog, resolved from the
+                            // dictionaries the controller loaded for this page.
+                            WasteListing listing = null;
+                            if (listingById != null && listingById.ContainsKey(order.ProductID))
+                            {
+                                listing = listingById[order.ProductID];
+                            }
+
+                            User buyerUser = null;
+                            if (buyerUsers != null && buyerUsers.ContainsKey(order.UserId)) { buyerUser = buyerUsers[order.UserId]; }
+                            BusinessProfile buyerProfile = null;
+                            if (buyerProfiles != null && buyerProfiles.ContainsKey(order.UserId)) { buyerProfile = buyerProfiles[order.UserId]; }
+
+                            User sellerUser = null;
+                            if (listing != null && producerUsers != null && producerUsers.ContainsKey(listing.UserId)) { sellerUser = producerUsers[listing.UserId]; }
+                            BusinessProfile sellerProfile = null;
+                            if (listing != null && producerProfiles != null && producerProfiles.ContainsKey(listing.UserId)) { sellerProfile = producerProfiles[listing.UserId]; }
+
+                            string na = Localization.L("Not available");
+
+                            string buyerName = !string.IsNullOrWhiteSpace(order.BuyerName)
+                                ? order.BuyerName
+                                : (buyerUser != null ? (!string.IsNullOrWhiteSpace(buyerUser.FullName) ? buyerUser.FullName : buyerUser.Email) : na);
+                            string buyerCompany = buyerProfile != null && !string.IsNullOrWhiteSpace(buyerProfile.BusinessName)
+                                ? buyerProfile.BusinessName
+                                : (buyerUser != null ? buyerUser.CompanyName : null);
+                            string buyerPhone = !string.IsNullOrWhiteSpace(order.BuyerPhone)
+                                ? order.BuyerPhone
+                                : (buyerUser != null ? buyerUser.PhoneNumber : null);
+                            string buyerEmail = buyerUser != null ? buyerUser.Email : null;
+                            string buyerAddress = !string.IsNullOrWhiteSpace(order.DeliveryAddress) ? order.DeliveryAddress : null;
+                            if (string.IsNullOrWhiteSpace(buyerAddress) && buyerProfile != null)
+                            {
+                                buyerAddress = string.Join(", ", new[] { buyerProfile.Address, buyerProfile.City, buyerProfile.Region }
+                                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                            }
+
+                            string sellerName = sellerUser != null && !string.IsNullOrWhiteSpace(sellerUser.FullName)
+                                ? sellerUser.FullName
+                                : (sellerProfile != null && !string.IsNullOrWhiteSpace(sellerProfile.BusinessName)
+                                    ? sellerProfile.BusinessName
+                                    : (listing != null && !string.IsNullOrWhiteSpace(listing.ProducerName) ? listing.ProducerName : na));
+                            string sellerCompany = sellerProfile != null && !string.IsNullOrWhiteSpace(sellerProfile.BusinessName)
+                                ? sellerProfile.BusinessName
+                                : (sellerUser != null ? sellerUser.CompanyName : null);
+                            string sellerPhone = sellerUser != null ? sellerUser.PhoneNumber : null;
+                            string sellerEmail = sellerUser != null ? sellerUser.Email : null;
+                            string sellerAddress = listing != null ? listing.Location : null;
+                            if (string.IsNullOrWhiteSpace(sellerAddress) && sellerProfile != null)
+                            {
+                                sellerAddress = string.Join(", ", new[] { sellerProfile.Address, sellerProfile.City, sellerProfile.Region }
+                                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                            }
+
+                            string statusText =
+                                status == "Pending" ? Localization.L("Pending") :
+                                (status == "Accepted" || status == "Approved") ? Localization.L("Accepted") :
+                                status == "Delivered" ? Localization.L("Delivered") :
+                                status == "Completed" ? Localization.L("Completed") :
+                                (status == "Rejected" || status == "Cancelled") ? Localization.L(status) :
+                                Localization.L(status);
+
+                            string paymentText =
+                                status == "Cancelled" ? Localization.L("Cancelled") :
+                                payment == "Paid" ? Localization.L("In Progress") :
+                                payment == "Confirmed" ? Localization.L("Paid") :
+                                payment == "Unpaid" ? Localization.L("Unpaid") :
+                                Localization.L(payment);
+
+                            <tr class="order-row"
+                                data-order-no="#@order.OrderID"
+                                data-product="@order.ProductName"
+                                data-qty="@(displayQty + " " + unitText)"
+                                data-total="@("MMK " + order.TotalAmount.ToString("N0"))"
+                                data-status="@statusText"
+                                data-payment="@paymentText"
+                                data-date="@order.OrderDate.ToString("yyyy-MM-dd HH:mm")"
+                                data-notes="@order.Notes"
+                                data-seller-name="@sellerName"
+                                data-seller-company="@sellerCompany"
+                                data-seller-phone="@sellerPhone"
+                                data-seller-email="@sellerEmail"
+                                data-seller-address="@sellerAddress"
+                                data-buyer-name="@buyerName"
+                                data-buyer-company="@buyerCompany"
+                                data-buyer-phone="@buyerPhone"
+                                data-buyer-email="@buyerEmail"
+                                data-buyer-address="@buyerAddress">
+                                <td class="ps-3" data-label='@Localization.L("Product")'><strong>@order.ProductName</strong></td>
+                                <td data-label='@Localization.L("Qty")'>@displayQty @unitText</td>
+                                <td data-label='@Localization.L("Total")'>MMK @order.TotalAmount.ToString("N0")</td>
+                                <td data-label='@Localization.L("Order Status")'>
+                                    @if (status == "Pending")
+                                    {
+                                        <span class="badge status-pill status-pending">@Localization.L("Pending")</span>
+                                    }
+                                    else if (status == "Accepted" || status == "Approved")
+                                    {
+                                        <span class="badge status-pill status-accepted">@Localization.L("Accepted")</span>
+                                    }
+                                    else if (status == "Delivered")
+                                    {
+                                        <span class="badge status-pill status-neutral">@Localization.L("Delivered")</span>
+                                    }
+                                    else if (status == "Completed")
+                                    {
+                                        <span class="badge status-pill status-success">@Localization.L("Completed")</span>
+                                    }
+                                    else if (status == "Rejected" || status == "Cancelled")
+                                    {
+                                        <span class="badge status-pill status-rejected">@Localization.L(status)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge status-pill status-neutral">@Localization.L(status)</span>
+                                    }
+                                </td>
+                                <td data-label='@Localization.L("Payment")'>
+                                    @if (status == "Cancelled")
+                                    {
+                                        <span class="badge status-pill status-neutral">@Localization.L("Cancelled")</span>
+                                    }
+                                    else if (payment == "Paid")
+                                    {
+                                        <span class="badge status-pill status-pending">@Localization.L("In Progress")</span>
+                                    }
+                                    else if (payment == "Confirmed")
+                                    {
+                                        <span class="badge status-pill status-success">@Localization.L("Paid")</span>
+                                    }
+                                    else if (payment == "Unpaid")
+                                    {
+                                        <span class="badge status-pill status-rejected">@Localization.L("Unpaid")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge status-pill status-neutral">@Localization.L(payment)</span>
+                                    }
+                                </td>
+                                <td class="pe-3" data-label='@Localization.L("View Details")'>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap"
+                                            data-bs-toggle="modal" data-bs-target="#orderDetailsModal"
+                                            aria-label="@Localization.L("View Details")">
+                                        <i class="bi bi-eye"></i> @Localization.L("View Details")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                @(string.IsNullOrEmpty(selectedStatus)
+                                    ? Localization.L("No marketplace orders yet") + "."
+                                    : Localization.L("No orders match this status."))
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Transaction details dialog: order summary plus seller and buyer information -->
+<div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-labelledby="orderDetailsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="orderDetailsTitle">
+                    <i class="bi bi-receipt me-2"></i>@Localization.L("Order Information")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="fw-bold mb-3" id="odProduct"></h6>
+
+                <dl class="row mb-4 small">
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Order No")</dt>
+                    <dd class="col-7 col-sm-3 mb-2" id="odOrderNo"></dd>
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Date")</dt>
+                    <dd class="col-7 col-sm-3 mb-2" id="odDate"></dd>
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Quantity")</dt>
+                    <dd class="col-7 col-sm-3 mb-2" id="odQty"></dd>
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Total")</dt>
+                    <dd class="col-7 col-sm-3 mb-2 fw-semibold" id="odTotal"></dd>
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Order Status")</dt>
+                    <dd class="col-7 col-sm-3 mb-2" id="odStatus"></dd>
+                    <dt class="col-5 col-sm-3 party-label">@Localization.L("Payment")</dt>
+                    <dd class="col-7 col-sm-3 mb-0" id="odPayment"></dd>
+                </dl>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="order-party-card">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-shop me-1"></i>@Localization.L("Seller Information")</h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-1">
+                                    <span class="party-label">@Localization.L("Name"):</span>
+                                    <span class="fw-semibold" id="odSellerName"></span>
+                                </li>
+                                <li class="mb-1" id="odSellerCompanyRow">
+                                    <span class="party-label">@Localization.L("Company"):</span>
+                                    <span id="odSellerCompany"></span>
+                                </li>
+                                <li class="mb-1" id="odSellerPhoneRow">
+                                    <span class="party-label">@Localization.L("Phone Number"):</span>
+                                    <span id="odSellerPhone"></span>
+                                </li>
+                                <li class="mb-1" id="odSellerEmailRow">
+                                    <span class="party-label">@Localization.L("Email"):</span>
+                                    <span id="odSellerEmail"></span>
+                                </li>
+                                <li id="odSellerAddressRow">
+                                    <span class="party-label">@Localization.L("Address"):</span>
+                                    <span id="odSellerAddress"></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="order-party-card">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-person me-1"></i>@Localization.L("Buyer Information")</h6>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="mb-1">
+                                    <span class="party-label">@Localization.L("Name"):</span>
+                                    <span class="fw-semibold" id="odBuyerName"></span>
+                                </li>
+                                <li class="mb-1" id="odBuyerCompanyRow">
+                                    <span class="party-label">@Localization.L("Company"):</span>
+                                    <span id="odBuyerCompany"></span>
+                                </li>
+                                <li class="mb-1" id="odBuyerPhoneRow">
+                                    <span class="party-label">@Localization.L("Phone Number"):</span>
+                                    <span id="odBuyerPhone"></span>
+                                </li>
+                                <li class="mb-1" id="odBuyerEmailRow">
+                                    <span class="party-label">@Localization.L("Email"):</span>
+                                    <span id="odBuyerEmail"></span>
+                                </li>
+                                <li id="odBuyerAddressRow">
+                                    <span class="party-label">@Localization.L("Delivery Address"):</span>
+                                    <span id="odBuyerAddress"></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="odNotesWrap" class="mt-3 d-none">
+                    <h6 class="fw-bold mb-1">@Localization.L("Notes")</h6>
+                    <p class="small text-muted mb-0" id="odNotes" style="white-space: pre-line;"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localization.L("Close")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var modalEl = document.getElementById('orderDetailsModal');
+        if (!modalEl) { return; }
+
+        function setText(id, value) {
+            var el = document.getElementById(id);
+            if (el) { el.textContent = value || ''; }
+        }
+
+        function setRow(rowId, valueId, value) {
+            setText(valueId, value);
+            var row = document.getElementById(rowId);
+            if (row) { row.classList.toggle('d-none', !value); }
+        }
+
+        modalEl.addEventListener('show.bs.modal', function (event) {
+            var trigger = event.relatedTarget;
+            var row = trigger ? trigger.closest('tr') : null;
+            if (!row) { return; }
+
+            var d = row.dataset;
+            setText('odProduct', d.product);
+            setText('odOrderNo', d.orderNo);
+            setText('odDate', d.date);
+            setText('odQty', d.qty);
+            setText('odTotal', d.total);
+            setText('odStatus', d.status);
+            setText('odPayment', d.payment);
+
+            setText('odSellerName', d.sellerName);
+            setRow('odSellerCompanyRow', 'odSellerCompany', d.sellerCompany && d.sellerCompany !== d.sellerName ? d.sellerCompany : '');
+            setRow('odSellerPhoneRow', 'odSellerPhone', d.sellerPhone);
+            setRow('odSellerEmailRow', 'odSellerEmail', d.sellerEmail);
+            setRow('odSellerAddressRow', 'odSellerAddress', d.sellerAddress);
+
+            setText('odBuyerName', d.buyerName);
+            setRow('odBuyerCompanyRow', 'odBuyerCompany', d.buyerCompany && d.buyerCompany !== d.buyerName ? d.buyerCompany : '');
+            setRow('odBuyerPhoneRow', 'odBuyerPhone', d.buyerPhone);
+            setRow('odBuyerEmailRow', 'odBuyerEmail', d.buyerEmail);
+            setRow('odBuyerAddressRow', 'odBuyerAddress', d.buyerAddress);
+
+            var notesWrap = document.getElementById('odNotesWrap');
+            setText('odNotes', d.notes);
+            notesWrap.classList.toggle('d-none', !d.notes);
+        });
+    })();
+</script>

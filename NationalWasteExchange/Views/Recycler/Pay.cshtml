@@ -1,0 +1,229 @@
+﻿@model NationalWasteExchange.Models.Order
+
+@{
+    ViewBag.Title = Localization.L("Make Payment");
+    Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+
+    var paymentOptions = ViewBag.PaymentMethods as List<NationalWasteExchange.ViewModels.ProducerPaymentOption>
+                         ?? new List<NationalWasteExchange.ViewModels.ProducerPaymentOption>();
+    var producerName = ViewBag.ProducerName as string;
+}
+
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Make Payment")</h3>
+        <p class="text-muted mb-0">@Localization.L("Upload your payment receipt for the producer to confirm.")</p>
+    </div>
+    <a href="@Url.Action("MyOrders", "Recycler")" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> @Localization.L("Back to My Orders")
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-bold mb-0">@Localization.L("Order Summary")</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@Localization.L("Item")</span>
+                    <strong>@Model.ProductName</strong>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@Localization.L("Quantity")</span>
+                    <strong>@Model.RequestedQuantity.ToString("N0") @Model.Unit</strong>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@Localization.L("Unit Price")</span>
+                    <strong>MMK @Model.Price.ToString("N0") <small class="text-muted fw-normal">/ @Model.Unit</small></strong>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">@Localization.L("Delivery / Pickup")</span>
+                    <strong>@Model.DeliveryAddress</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">@Localization.L("Payment Method")</span>
+                    <strong id="summaryPayMethod">@(string.IsNullOrEmpty(Model.PaymentMethod) ? "Choose on the right" : Model.PaymentMethod)</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted fw-semibold">@Localization.L("Total Amount")</span>
+                    <strong class="fs-5 text-success">MMK @Model.TotalAmount.ToString("N0")</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-bold mb-0">@Localization.L("Upload Transaction / Receipt Picture")</h6>
+            </div>
+            <div class="card-body">
+                @if (string.Equals(Model.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(Model.ReceiptImagePath))
+                {
+                    <div class="alert alert-info">
+                         <p class="mb-1"><strong>@Localization.L("Payment submitted.")</strong> @Localization.L("Awaiting producer confirmation.")</p>
+                        <img src="@Url.Action("Order", "Receipts", new { id = Model.OrderID })" alt='@Localization.L("Receipt")' class="img-fluid border rounded" style="max-height:220px;" />
+                    </div>
+                }
+                else if (string.Equals(Model.PaymentStatus, "Confirmed", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="alert alert-success">
+                         <i class="bi bi-check-circle me-1"></i> @Localization.L("Your payment has been") <strong>@Localization.L("confirmed")</strong> @(Localization.L("by the producer")).
+                    </div>
+                }
+                else
+                {
+                    <form method="post" enctype="multipart/form-data" action="@Url.Action("PayOrder", "Recycler")">
+                        @Html.AntiForgeryToken()
+                        @Html.Hidden("orderId", Model.OrderID)
+                        @Html.Hidden("paymentMethod")
+                        <div class="mb-3">
+                             <label class="form-label fw-semibold">@Localization.L("Payment proof image")</label>
+                             <input type="file" name="receiptFile" accept="image/*" class="form-control" id="receiptFile"
+                                    disabled />
+                             <div class="form-text" id="uploadHint"><i class="bi bi-info-circle me-1 text-muted"></i>@Localization.L("Choose a payment method on the right first, then upload a screenshot / picture of your transfer as payment proof.")</div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100" id="paySubmit" disabled>
+                             <i class="bi bi-credit-card me-1"></i> @Localization.L("Confirm Payment")
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                 <h6 class="fw-bold mb-0"><i class="bi bi-wallet2 me-1"></i> @Localization.L("Choose Payment Method")</h6>
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(producerName))
+                {
+                    <p class="small text-muted mb-3">@Localization.L("Pay to"): <strong class="text-dark">@producerName</strong></p>
+                }
+
+                @if (paymentOptions.Count == 0)
+                {
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        @Localization.L("This producer has not set up any payment methods yet.")
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-2" id="payMethodGrid">
+                        @foreach (var option in paymentOptions)
+                        {
+                            <div class="col-6">
+                                <label class="pay-opt w-100 mb-0 border rounded-3 p-2 text-center" style="cursor:pointer;">
+                                    <input type="radio" name="PaymentMethod" value="@option.Method"
+                                           data-qr="@option.QrImageUrl"
+                                           data-account-name="@option.AccountName"
+                                           data-account-number="@option.AccountNumber"
+                                           class="d-none">
+                                    <span class="d-block fw-semibold text-success">@option.Method</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+
+                    <hr />
+
+                    <div class="text-center" id="qrPanel">
+                        <img id="payQrImage" src="" alt='@Localization.L("Payment QR code")' class="img-thumbnail mb-2 d-none" style="max-width: 220px;" />
+                        <div id="payAccountBox" class="text-start d-none">
+                            <div class="small text-muted">@Localization.L("Account Name")</div>
+                            <div id="payAccountName" class="fw-semibold mb-1"></div>
+                            <div class="small text-muted">@Localization.L("Account Number")</div>
+                            <div id="payAccountNumber" class="fw-semibold"></div>
+                        </div>
+                        <p id="payQrInfo" class="mb-0 mt-2 text-muted small">@Localization.L("Select a payment method to see the QR code and account details.")</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var radios = document.querySelectorAll('input[name="PaymentMethod"]');
+        var qrImage = document.getElementById('payQrImage');
+        var qrInfo = document.getElementById('payQrInfo');
+        var accountBox = document.getElementById('payAccountBox');
+        var accountName = document.getElementById('payAccountName');
+        var accountNumber = document.getElementById('payAccountNumber');
+        var hiddenMethod = document.querySelector('input[name="paymentMethod"]');
+        var summaryMethod = document.getElementById('summaryPayMethod');
+        var receiptFile = document.getElementById('receiptFile');
+        var uploadHint = document.getElementById('uploadHint');
+        var paySubmit = document.getElementById('paySubmit');
+
+        function enableUpload(enabled) {
+            if (receiptFile) { receiptFile.disabled = !enabled; receiptFile.required = enabled; }
+            if (paySubmit) { paySubmit.disabled = !enabled; }
+            if (!enabled && receiptFile) { receiptFile.value = ''; }
+        }
+
+        function clearStyles() {
+            document.querySelectorAll('.pay-opt').forEach(function (el) {
+                el.style.borderColor = '#dee2e6';
+                el.style.backgroundColor = '#ffffff';
+            });
+        }
+
+        function apply(radio) {
+            if (!radio) return;
+            clearStyles();
+            var label = radio.closest('.pay-opt');
+            if (label) {
+                label.style.borderColor = '#149b61';
+                label.style.backgroundColor = '#eaf6ef';
+            }
+            if (hiddenMethod) hiddenMethod.value = radio.value;
+            if (summaryMethod) summaryMethod.textContent = radio.value;
+
+            var qr = radio.getAttribute('data-qr');
+            if (qr && qrImage) {
+                qrImage.src = qr;
+                qrImage.classList.remove('d-none');
+                 qrInfo.textContent = '@Localization.L("Scan this QR with your") ' + radio.value + ' @Localization.L("app, then upload a screenshot of your payment as a receipt.")';
+            } else if (qrImage) {
+                qrImage.classList.add('d-none');
+                qrInfo.textContent = '@Localization.L("No QR code uploaded yet")';
+            }
+
+            if (accountBox && accountName && accountNumber) {
+                var accName = (radio.getAttribute('data-account-name') || '').trim();
+                var accNo = (radio.getAttribute('data-account-number') || '').trim();
+
+                if (accName || accNo) {
+                    accountName.textContent = accName;
+                    accountNumber.textContent = accNo;
+                    accountBox.classList.remove('d-none');
+                } else {
+                    accountBox.classList.add('d-none');
+                }
+            }
+
+            enableUpload(true);
+            if (uploadHint) {
+                 uploadHint.innerHTML = '<i class="bi bi-upload me-1 text-muted"></i>@Localization.L("Upload a screenshot / picture of your transfer as payment proof.")';
+            }
+        }
+
+        radios.forEach(function (radio) {
+            radio.addEventListener('change', function () { apply(radio); });
+        });
+
+        if (hiddenMethod && hiddenMethod.value) {
+            var saved = document.querySelector('input[name="PaymentMethod"][value="' + hiddenMethod.value + '"]');
+            if (saved) {
+                saved.checked = true;
+                apply(saved);
+            }
+        }
+    });
+</script>

@@ -1,0 +1,469 @@
+@model List<NationalWasteExchange.ViewModels.WasteListingItem>
+
+@functions {
+    private string PerfVirtual(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) { return null; }
+        string clean = path.Split('?')[0];
+        if (clean.StartsWith("http", StringComparison.OrdinalIgnoreCase)) { return null; }
+        if (clean.StartsWith("~/")) { clean = clean.Substring(1); }
+        if (!clean.StartsWith("/")) { clean = "/" + clean; }
+        return clean;
+    }
+
+    private bool PerfExists(string virtualPath)
+    {
+        try { return System.IO.File.Exists(Server.MapPath("~" + virtualPath)); }
+        catch { return false; }
+    }
+
+    private string PerfImage(string path)
+    {
+        string clean = PerfVirtual(path);
+        if (clean == null) { return path; }
+        string ext = System.IO.Path.GetExtension(clean).ToLowerInvariant();
+        if (ext != ".jpg" && ext != ".jpeg" && ext != ".png") { return path; }
+        string stem = clean.Substring(0, clean.Length - ext.Length);
+        if (PerfExists(stem + "-640.webp")) { return stem + "-640.webp"; }
+        if (PerfExists(stem + "-400.webp")) { return stem + "-400.webp"; }
+        if (PerfExists(stem + ".webp")) { return stem + ".webp"; }
+        return path;
+    }
+
+    private string PerfSrcSet(string path)
+    {
+        string clean = PerfVirtual(path);
+        if (clean == null) { return string.Empty; }
+        string ext = System.IO.Path.GetExtension(clean).ToLowerInvariant();
+        if (ext != ".jpg" && ext != ".jpeg" && ext != ".png") { return string.Empty; }
+        string stem = clean.Substring(0, clean.Length - ext.Length);
+        var parts = new System.Collections.Generic.List<string>();
+        if (PerfExists(stem + "-400.webp")) { parts.Add(stem + "-400.webp 400w"); }
+        if (PerfExists(stem + "-480.webp")) { parts.Add(stem + "-480.webp 480w"); }
+        if (PerfExists(stem + "-640.webp")) { parts.Add(stem + "-640.webp 640w"); }
+        if (parts.Count == 0 && PerfExists(stem + ".webp")) { parts.Add(stem + ".webp"); }
+        return string.Join(", ", parts);
+    }
+}
+
+@if (Model != null && Model.Any())
+{
+    string role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    bool canBuy = !string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase)
+                  && !string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+                  && !string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase);
+    int rank = 0;
+
+    <style>
+        .featured-section {
+            margin: 0 0 34px;
+        }
+
+        .featured-panel {
+            position: relative;
+            overflow: hidden;
+            padding: 26px;
+            border: 1px solid #dcefe4;
+            border-radius: 20px;
+            background:
+                radial-gradient(circle at 88% 0%, rgba(72, 213, 151, .16), transparent 42%),
+                linear-gradient(135deg, #f4fcf8 0%, #ffffff 58%);
+            box-shadow: 0 12px 30px rgba(21, 64, 46, .08);
+        }
+
+        .featured-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .featured-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #0f8c54;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+        }
+
+        .featured-heading h3 {
+            margin: 6px 0 5px;
+            color: #19352b;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+        }
+
+        .featured-heading p {
+            margin: 0;
+            color: #6d8077;
+            font-size: 14px;
+        }
+
+        .featured-browse {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+            padding: 10px 16px;
+            border-radius: 999px;
+            border: 1px solid #bfe6d2;
+            background: #ffffff;
+            color: #0f8c54;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all .2s ease;
+        }
+
+        .featured-browse:hover {
+            background: #19a968;
+            border-color: #19a968;
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
+
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+        }
+
+        .featured-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #e2ebe6;
+            border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 5px 16px rgba(20, 54, 40, .06);
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+
+        .featured-card:hover {
+            transform: translateY(-4px);
+            border-color: #b7e3cd;
+            box-shadow: 0 14px 28px rgba(20, 54, 40, .13);
+        }
+
+        .featured-media {
+            position: relative;
+            height: 170px;
+            overflow: hidden;
+            background: #e9f1ec;
+        }
+
+        .featured-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .5s ease;
+        }
+
+        .featured-card:hover .featured-media img {
+            transform: scale(1.06);
+        }
+
+        .featured-rank {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #19a968, #0f8c54);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 4px 10px rgba(15, 140, 84, .35);
+        }
+
+        .featured-cat {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            max-width: calc(100% - 20px);
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(25, 53, 43, .86);
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .featured-body {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            padding: 15px 16px 16px;
+        }
+
+        .featured-title {
+            margin: 0 0 8px;
+            color: #19352b;
+            font-size: 16px;
+            font-weight: 750;
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 2.7em;
+        }
+
+        .featured-seller {
+            margin: 0 0 3px;
+            color: #6d8077;
+            font-size: 12.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .featured-seller a {
+            color: #158a58;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .featured-seller a:hover {
+            text-decoration: underline;
+        }
+
+        .featured-price-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 10px 0 9px;
+        }
+
+        .featured-price {
+            color: #128a56;
+            font-size: 21px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .featured-price small {
+            color: #7b8a83;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .featured-stock {
+            flex: 0 0 auto;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #e9f9f0;
+            color: #0f8c54;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .featured-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .featured-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid #d7ede1;
+            background: #f1fbf6;
+            color: #117a4e;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .featured-tag i {
+            font-size: 11px;
+        }
+
+        .featured-qty {
+            margin: 0 0 12px;
+            color: #75837d;
+            font-size: 12.5px;
+        }
+
+        .featured-qty strong {
+            color: #31463d;
+        }
+
+        .featured-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .featured-actions .btn {
+            flex: 1 1 0;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 10px;
+            white-space: nowrap;
+        }
+
+        .featured-actions .btn-details {
+            border: 1px solid #19a968;
+            color: #19a968;
+            background: #ffffff;
+        }
+
+        .featured-actions .btn-details:hover {
+            background: #19a968;
+            color: #ffffff;
+        }
+
+        .featured-actions .btn-buy-featured {
+            border: 1px solid #19352b;
+            background: #19352b;
+            color: #ffffff;
+        }
+
+        .featured-actions .btn-buy-featured:hover {
+            background: #245640;
+            border-color: #245640;
+            color: #ffffff;
+        }
+
+        @@media (max-width: 767px) {
+            .featured-panel {
+                padding: 20px;
+                border-radius: 16px;
+            }
+
+            .featured-heading {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .featured-heading h3 {
+                font-size: 22px;
+            }
+
+            .featured-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .featured-media {
+                height: 190px;
+            }
+        }
+    </style>
+
+    <section class="featured-section reveal reveal-zoom" id="featured" aria-labelledby="featuredHeading">
+        <div class="featured-panel">
+            <div class="featured-heading">
+                <div>
+                    <span class="featured-eyebrow">
+                        <i class="bi bi-graph-up-arrow"></i> @Localization.L("Trending Now")
+                    </span>
+                    <h3 id="featuredHeading">@Localization.L("Popular & In-Demand Materials")</h3>
+                    <p>@Localization.L("Automatically selected from real orders and buyer requests across the marketplace.")</p>
+                </div>
+                <a href="#marketplace" class="featured-browse">
+                    @Localization.L("Browse all materials") <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="featured-grid">
+                @foreach (var item in Model)
+                {
+                    rank++;
+                    string featuredImg = !string.IsNullOrEmpty(item.ImagePath)
+                        ? item.ImagePath
+                        : !string.IsNullOrEmpty(item.ImageUrl)
+                            ? item.ImageUrl
+                            : "/Content/images/placeholder.svg";
+                    string featuredSrc = PerfImage(featuredImg);
+                    string featuredSrcSet = PerfSrcSet(featuredImg);
+                    string featuredName = !string.IsNullOrEmpty(item.BusinessName) ? item.BusinessName : item.ProducerName;
+                    string featuredLocation = !string.IsNullOrEmpty(item.BusinessCity) || !string.IsNullOrEmpty(item.BusinessRegion)
+                        ? string.Join(", ", new[] { item.BusinessRegion, item.BusinessCity }.Where(s => !string.IsNullOrWhiteSpace(s)))
+                        : item.Location;
+
+                    <article class="featured-card">
+                        <div class="featured-media">
+                            <img src="@featuredSrc" srcset="@featuredSrcSet"
+                                 sizes="(max-width: 575.98px) 50vw, (max-width: 991.98px) 33vw, 25vw"
+                                 alt="@item.Title" loading="lazy" decoding="async" fetchpriority="low" />
+                            <span class="featured-rank"><i class="bi bi-fire"></i> #@rank</span>
+                            <span class="featured-cat" title="@Localization.L(item.Category)">@Localization.L(item.Category)</span>
+                        </div>
+
+                        <div class="featured-body">
+                            <h5 class="featured-title" title="@item.Title">@item.Title</h5>
+
+                            <p class="featured-seller">
+                                <i class="bi bi-building"></i>
+                                <a href="@Url.Action("ProducerProfile", "Home", new { id = item.UserId })">@featuredName</a>
+                            </p>
+                            <p class="featured-seller">
+                                <i class="bi bi-geo-alt"></i>
+                                @(string.IsNullOrEmpty(featuredLocation) ? Localization.L("Location not set") : featuredLocation)
+                            </p>
+
+                            <div class="featured-price-row">
+                                <div class="featured-price">
+                                    MMK @item.PricePerUnit.ToString("N0") <small>/ @item.Unit</small>
+                                </div>
+                                <span class="featured-stock">@Localization.L("In Stock")</span>
+                            </div>
+
+                            <div class="featured-tags">
+                                @if (item.PopularOrderCount > 0)
+                                {
+                                    <span class="featured-tag">
+                                        <i class="bi bi-bag-check"></i> @item.PopularOrderCount @(item.PopularOrderCount == 1 ? Localization.L("Order") : Localization.L("Orders"))
+                                    </span>
+                                }
+                                @if (item.RequestCount > 0)
+                                {
+                                    <span class="featured-tag">
+                                        <i class="bi bi-chat-left-text"></i> @item.RequestCount @(item.RequestCount == 1 ? Localization.L("Buy Request") : Localization.L("Buy Requests"))
+                                    </span>
+                                }
+                            </div>
+
+                            <div class="featured-qty">
+                                @Localization.L("Quantity"): <strong>@item.Quantity.ToString("0") @item.Unit</strong>
+                            </div>
+
+                            <div class="featured-actions">
+                                <a href="@Url.Action("Details", "Home", new { id = item.Id })"
+                                   class="btn btn-details">
+                                    @Localization.L("View Details")
+                                </a>
+                                @if (canBuy)
+                                {
+                                    <a href="@Url.Action("BuyNow", "Home", new { id = item.Id })"
+                                       class="btn btn-buy-featured">
+                                        @Localization.L("Buy Now")
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    </section>
+}

@@ -1,0 +1,39 @@
+@using NationalWasteExchange.Helpers
+@model NationalWasteExchange.ViewModels.SidebarNotifBags
+@{
+    var notif = Model ?? new NationalWasteExchange.ViewModels.SidebarNotifBags();
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    // "listings" badge: producers see out-of-stock (restock) alert; admins see pending approvals.
+    var listingsCount = DashboardNotificationHelper.ListingsBadge(notif, role);
+    // The mobile "More" tab opens the rest of the dashboard menu, so it carries
+    // the same combined total as the top navigation bell.
+    var moreCount = DashboardNotificationHelper.Total(notif, role);
+}
+<script>
+    (function () {
+        var counts = {
+            "listings": @listingsCount,
+            "messages": @notif.UnreadMessages,
+            "conversations": @notif.UnreadConversations,
+            "requests": @notif.PendingRequests,
+            // Producers see every order needing them: not-yet-accepted orders plus
+            // paid receipts waiting for confirmation.
+            "producerorders": @(notif.PendingRequests + notif.PaymentReceipts),
+            "myrequests": @notif.MyRequests,
+            "users": @notif.Users,
+            "escrow": @notif.Escrow,
+            "more": @moreCount
+        };
+
+        document.querySelectorAll('[data-notif]').forEach(function (link) {
+            var key = link.getAttribute('data-notif');
+            var count = counts[key] || 0;
+            if (count <= 0) return;
+
+            var span = document.createElement('span');
+            span.className = 'notif-badge';
+            span.textContent = count > 99 ? '99+' : count;
+            link.appendChild(span);
+        });
+    })();
+</script>

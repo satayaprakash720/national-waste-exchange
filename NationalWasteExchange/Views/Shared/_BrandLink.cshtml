@@ -1,0 +1,47 @@
+﻿@{
+    // Navbar brand (logo + "Waste Material Exchange").
+    //
+    // For producers and recyclers the brand works as a toggle:
+    //   dashboard  -> main page
+    //   main page  -> dashboard
+    // Every other role keeps the normal "go to the public home page" behaviour.
+
+    var brandControllerObj = ViewContext.RouteData.Values["controller"];
+    var brandActionObj = ViewContext.RouteData.Values["action"];
+
+    var brandController = brandControllerObj != null ? brandControllerObj.ToString() : string.Empty;
+    var brandAction = brandActionObj != null ? brandActionObj.ToString() : string.Empty;
+
+    var brandRole = Session["Role"] != null ? Session["Role"].ToString() : string.Empty;
+
+    var brandIsProducer =
+        string.Equals(brandRole, "Producer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(brandRole, "WasteProducer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(brandRole, "Home", StringComparison.OrdinalIgnoreCase);
+
+    var brandIsRecycler = string.Equals(brandRole, "Recycler", StringComparison.OrdinalIgnoreCase);
+
+    var brandOnMainPage = brandController.Equals("Home", StringComparison.OrdinalIgnoreCase)
+                          && brandAction.Equals("Index", StringComparison.OrdinalIgnoreCase);
+
+    string brandHref = Url.Action("Index", "Home");
+
+    if (brandIsProducer)
+    {
+        // A producer can only see the public marketplace with browse=true;
+        // without it Home/Index bounces them straight back to their dashboard.
+        brandHref = brandOnMainPage
+            ? Url.Action("Index", "WasteProducer")
+            : Url.Action("Index", "Home", new { browse = true });
+    }
+    else if (brandIsRecycler)
+    {
+        brandHref = brandOnMainPage
+            ? Url.Action("Index", "Recycler")
+            : Url.Action("Index", "Home");
+    }
+}
+<a class="navbar-brand fw-bold d-inline-flex align-items-center gap-2" href="@brandHref">
+    <img class="brand-logo" src="@(Url.Content("~/Content/images/logo-recycle-r-light-96.png"))?v=4" alt="National Waste Exchange logo" />
+    <span>@Localization.L("Waste Material Exchange")</span>
+</a>

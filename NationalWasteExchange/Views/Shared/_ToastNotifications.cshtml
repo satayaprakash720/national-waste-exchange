@@ -1,0 +1,322 @@
+﻿@{
+    string toastSuccess = null;
+    string toastError = null;
+    string toastWarning = null;
+    string toastInfo = null;
+
+    if (TempData["SuccessMessage"] != null)
+    {
+        toastSuccess = Localization.L(Convert.ToString(TempData["SuccessMessage"]));
+    }
+    if (TempData["ErrorMessage"] != null)
+    {
+        toastError = Localization.L(Convert.ToString(TempData["ErrorMessage"]));
+    }
+    if (TempData["WarningMessage"] != null)
+    {
+        toastWarning = Localization.L(Convert.ToString(TempData["WarningMessage"]));
+    }
+    if (TempData["InfoMessage"] != null)
+    {
+        toastInfo = Localization.L(Convert.ToString(TempData["InfoMessage"]));
+    }
+}
+
+<div id="nweToastHost"
+     class="nwe-toast-host"
+     role="region"
+     aria-live="polite"
+     aria-atomic="false"
+     data-close-label="@Localization.L("Close")"></div>
+
+@if (!string.IsNullOrWhiteSpace(toastSuccess) || !string.IsNullOrWhiteSpace(toastError) || !string.IsNullOrWhiteSpace(toastWarning) || !string.IsNullOrWhiteSpace(toastInfo))
+{
+    <div id="nweToastData" hidden>
+        @if (!string.IsNullOrWhiteSpace(toastSuccess))
+        {
+            <span data-toast-type="success" data-toast-message="@toastSuccess"></span>
+        }
+        @if (!string.IsNullOrWhiteSpace(toastError))
+        {
+            <span data-toast-type="error" data-toast-message="@toastError"></span>
+        }
+        @if (!string.IsNullOrWhiteSpace(toastWarning))
+        {
+            <span data-toast-type="warning" data-toast-message="@toastWarning"></span>
+        }
+        @if (!string.IsNullOrWhiteSpace(toastInfo))
+        {
+            <span data-toast-type="info" data-toast-message="@toastInfo"></span>
+        }
+    </div>
+}
+
+<style>
+    .nwe-toast-host {
+        position: fixed;
+        top: 74px;
+        right: 22px;
+        z-index: 1090;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(380px, calc(100vw - 32px));
+        pointer-events: none;
+    }
+
+    .nwe-toast {
+        --nwe-toast-accent: #198754;
+        --nwe-toast-icon-bg: #e8f3ed;
+        --nwe-toast-icon-color: #146c43;
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: #ffffff;
+        color: #17251f;
+        border: 1px solid #e3ebe6;
+        border-left: 4px solid var(--nwe-toast-accent);
+        border-radius: 12px;
+        padding: 12px 12px 12px 13px;
+        box-shadow: 0 12px 32px rgba(16, 40, 29, .16), 0 2px 6px rgba(16, 40, 29, .06);
+        opacity: 0;
+        transform: translateY(-10px) scale(.985);
+        transition: transform .3s cubic-bezier(.22, .8, .3, 1), opacity .3s ease;
+        will-change: transform, opacity;
+    }
+
+        .nwe-toast.is-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .nwe-toast.is-leaving {
+            opacity: 0;
+            transform: translateY(-6px) scale(.99);
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+    .nwe-toast-error {
+        --nwe-toast-accent: #dc3545;
+        --nwe-toast-icon-bg: #fdecee;
+        --nwe-toast-icon-color: #b02a37;
+    }
+
+    .nwe-toast-warning {
+        --nwe-toast-accent: #e0a800;
+        --nwe-toast-icon-bg: #fdf6e3;
+        --nwe-toast-icon-color: #9a6a00;
+    }
+
+    .nwe-toast-info {
+        --nwe-toast-accent: #2d5a45;
+        --nwe-toast-icon-bg: #eaf2ee;
+        --nwe-toast-icon-color: #1f4a37;
+    }
+
+    .nwe-toast-icon {
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--nwe-toast-icon-bg);
+        color: var(--nwe-toast-icon-color);
+        font-size: .95rem;
+    }
+
+    .nwe-toast-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: .88rem;
+        font-weight: 500;
+        line-height: 1.42;
+        padding-top: 4px;
+        word-break: break-word;
+    }
+
+    html[lang="my"] .nwe-toast-text {
+        line-height: 1.85;
+    }
+
+    .nwe-toast-close {
+        flex: 0 0 auto;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #8a9a92;
+        font-size: 1.15rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0;
+    }
+
+        .nwe-toast-close:hover,
+        .nwe-toast-close:focus {
+            background: #f0f5f2;
+            color: #17251f;
+            outline: none;
+        }
+
+    @@media (max-width: 767.98px) {
+        .nwe-toast-host {
+            top: 68px;
+            left: 12px;
+            right: 12px;
+            width: auto;
+        }
+
+        .nwe-toast {
+            padding: 11px 12px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .nwe-toast,
+        .nwe-toast.is-visible,
+        .nwe-toast.is-leaving {
+            transition: opacity .18s ease;
+            transform: none;
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        'use strict';
+
+        var ICONS = {
+            success: 'bi-check-circle-fill',
+            error: 'bi-x-circle-fill',
+            warning: 'bi-exclamation-triangle-fill',
+            info: 'bi-info-circle-fill'
+        };
+        var MAX_VISIBLE = 4;
+        var DEFAULT_LIFE = 4500;
+
+        function getHost() {
+            var host = document.getElementById('nweToastHost');
+            if (!host) {
+                host = document.createElement('div');
+                host.id = 'nweToastHost';
+                host.className = 'nwe-toast-host';
+                host.setAttribute('role', 'region');
+                host.setAttribute('aria-live', 'polite');
+                host.setAttribute('data-close-label', 'Close');
+                document.body.appendChild(host);
+            }
+            return host;
+        }
+
+        function isDuplicate(type, message) {
+            var items = getHost().getElementsByClassName('nwe-toast');
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].classList.contains('is-leaving')) { continue; }
+                if (items[i].getAttribute('data-type') === type &&
+                    items[i].getAttribute('data-message') === message) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function removeToast(el) {
+            if (!el || el.getAttribute('data-leaving') === '1') { return; }
+            el.setAttribute('data-leaving', '1');
+            el.classList.remove('is-visible');
+            el.classList.add('is-leaving');
+            window.setTimeout(function () {
+                if (el.parentNode) { el.parentNode.removeChild(el); }
+            }, 300);
+        }
+
+        function showToast(type, message, life) {
+            message = (message || '').toString().trim();
+            if (!message) { return; }
+
+            type = ICONS[type] ? type : 'info';
+            if (isDuplicate(type, message)) { return; }
+
+            var host = getHost();
+            var toast = document.createElement('div');
+            toast.className = 'nwe-toast nwe-toast-' + type;
+            toast.setAttribute('data-type', type);
+            toast.setAttribute('data-message', message);
+            toast.setAttribute('role', 'status');
+
+            var icon = document.createElement('span');
+            icon.className = 'nwe-toast-icon';
+            icon.innerHTML = '<i class="bi ' + ICONS[type] + '"></i>';
+
+            var text = document.createElement('div');
+            text.className = 'nwe-toast-text';
+            text.textContent = message;
+
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'nwe-toast-close';
+            close.setAttribute('aria-label', host.getAttribute('data-close-label') || 'Close');
+            close.innerHTML = '&times;';
+            close.addEventListener('click', function () { removeToast(toast); });
+
+            toast.appendChild(icon);
+            toast.appendChild(text);
+            toast.appendChild(close);
+            host.appendChild(toast);
+
+            while (true) {
+                var liveToasts = host.querySelectorAll('.nwe-toast:not(.is-leaving)');
+                if (liveToasts.length <= MAX_VISIBLE) { break; }
+                removeToast(liveToasts[0]);
+            }
+
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(function () {
+                    toast.classList.add('is-visible');
+                });
+            });
+
+            var timer = window.setTimeout(function () { removeToast(toast); }, life || DEFAULT_LIFE);
+
+            toast.addEventListener('mouseenter', function () { window.clearTimeout(timer); });
+            toast.addEventListener('mouseleave', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () { removeToast(toast); }, 1600);
+            });
+        }
+
+        window.nweToast = showToast;
+        window.nweToastSuccess = function (m, t) { showToast('success', m, t); };
+        window.nweToastError = function (m, t) { showToast('error', m, t); };
+        window.nweToastWarning = function (m, t) { showToast('warning', m, t); };
+        window.nweToastInfo = function (m, t) { showToast('info', m, t); };
+
+        function flushServerToasts() {
+            var data = document.getElementById('nweToastData');
+            if (!data) { return; }
+
+            var items = data.querySelectorAll('[data-toast-type]');
+            for (var i = 0; i < items.length; i++) {
+                showToast(
+                    items[i].getAttribute('data-toast-type'),
+                    items[i].getAttribute('data-toast-message')
+                );
+            }
+
+            if (data.parentNode) { data.parentNode.removeChild(data); }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', flushServerToasts);
+        } else {
+            flushServerToasts();
+        }
+    })();
+</script>

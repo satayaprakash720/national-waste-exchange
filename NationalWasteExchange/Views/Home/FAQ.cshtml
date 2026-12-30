@@ -1,0 +1,228 @@
+@{
+    ViewBag.Title = Localization.L("FAQ");
+    ViewBag.MetaTitle = "Frequently Asked Questions | National Waste Exchange";
+    ViewBag.MetaDescription = "Answers to common questions about buying, selling, listing and exchanging recyclable materials on National Waste Exchange in Myanmar.";
+}
+
+<style>
+    .faq-wrap {
+        max-width: 860px;
+    }
+
+    .faq-wrap h1 {
+        font-size: 34px;
+        font-weight: 700;
+        color: #19352b;
+    }
+
+    .faq-wrap .faq-lead {
+        font-size: 17px;
+        color: #4a5a52;
+        line-height: 1.7;
+    }
+
+    .faq-wrap h2 {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #6c7a72;
+        margin: 34px 0 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e3ebe6;
+    }
+
+    .faq-item {
+        border: 1px solid #e3ebe6;
+        border-radius: 12px;
+        background: #fff;
+        margin-bottom: 10px;
+    }
+
+    .faq-q {
+        width: 100%;
+        text-align: left;
+        background: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 16px 52px 16px 20px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #19352b;
+        position: relative;
+    }
+
+    .faq-q:hover {
+        background: #f8fbf9;
+    }
+
+    .faq-q:focus {
+        box-shadow: none;
+        outline: 1px solid #19a968;
+    }
+
+    .faq-q .faq-mark {
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #19a968;
+        font-size: 18px;
+        transition: transform .2s ease;
+    }
+
+    .faq-q[aria-expanded="true"] .faq-mark {
+        transform: translateY(-50%) rotate(45deg);
+    }
+
+    .faq-a {
+        padding: 0 20px 18px;
+        font-size: 15px;
+        line-height: 1.75;
+        color: #4a5a52;
+    }
+
+    .faq-a p:last-child {
+        margin-bottom: 0;
+    }
+</style>
+
+<div class="container py-5 faq-wrap">
+
+    <h1>@Localization.L("Frequently Asked Questions")</h1>
+    <p class="faq-lead mb-4">
+        @Localization.L("Short answers to the questions we get most. If something is not covered here, send us a message from the Contact page.")
+    </p>
+
+    <h2>@Localization.L("Using the platform")</h2>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="false">
+            @Localization.L("What is Waste Exchange")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq1" class="collapse faq-a">
+            <p>
+                @Localization.L("It is a marketplace where factories, farms and workshops sell materials they no longer need, and recyclers or manufacturers buy them instead of buying new raw material. Everything is listed with a quantity, price, photo and location.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false">
+            @Localization.L("Do I need to pay to join")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq2" class="collapse faq-a">
+            <p>
+                @Localization.L("No. Creating an account and posting a listing are free. You only deal with prices when you buy or sell material.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" aria-expanded="false">
+            @Localization.L("How do I post a listing")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq3" class="collapse faq-a">
+            <p>
+                @Localization.L("Sign in as a producer, open your dashboard and add a new listing. Fill in the material, category, quantity, unit, price per unit and description, then add a clear photo of the material. An admin reviews the listing before it appears in the marketplace.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" aria-expanded="false">
+            @Localization.L("How do I find material near me")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq4" class="collapse faq-a">
+            <p>
+                @Localization.L("Use the search bar and category filter on the home page, or open the Nearby Map to see sellers plotted by their real business location. Each listing also links to the seller's profile.")
+            </p>
+        </div>
+    </div>
+
+    <h2>@Localization.L("Orders and payment")</h2>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq5" aria-expanded="false">
+            @Localization.L("How does buying work")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq5" class="collapse faq-a">
+            <p>
+                @Localization.L("Open the listing and use View Details to check the quantity and description. You can send a request with the quantity you need, or use Buy Now. The seller then confirms the order and the delivery.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq6" aria-expanded="false">
+            @Localization.L("Which payment methods are supported")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq6" class="collapse faq-a">
+            <p>
+                @Localization.L("You choose the payment method when you place the order, and the seller confirms it on their side. Once the payment is marked as paid, you can upload the receipt and follow the delivery status.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq7" aria-expanded="false">
+            @Localization.L("Can I change or cancel an order")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq7" class="collapse faq-a">
+            <p>
+                @Localization.L("Orders can be changed or cancelled while they are still pending. After the seller has confirmed the order or payment has been made, contact the seller directly through the order page.")
+            </p>
+        </div>
+    </div>
+
+    <h2>@Localization.L("Listings and accounts")</h2>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq8" aria-expanded="false">
+            @Localization.L("Why is my listing not showing yet")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq8" class="collapse faq-a">
+            <p>
+                @Localization.L("Every new listing is checked by an admin first. While it is pending you can see it on your dashboard, and it moves into the marketplace once it is approved. Listings are also hidden automatically when the quantity reaches zero.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq9" aria-expanded="false">
+            @Localization.L("What details should my business profile have")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq9" class="collapse faq-a">
+            <p>
+                @Localization.L("Business name, address, city, region and contact number. Adding your location on the map helps nearby buyers find you, and the profile is what buyers check before they send a request.")
+            </p>
+        </div>
+    </div>
+
+    <div class="faq-item">
+        <button class="faq-q" type="button" data-bs-toggle="collapse" data-bs-target="#faq10" aria-expanded="false">
+            @Localization.L("Can anyone post any material")?
+            <span class="faq-mark"><i class="bi bi-plus-lg"></i></span>
+        </button>
+        <div id="faq10" class="collapse faq-a">
+            <p>
+                @Localization.L("Only recycled or reusable materials are allowed, in the categories we support: plastic, paper, wood, textile, agricultural, organic and metal. Hazardous or restricted waste cannot be listed.")
+            </p>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="@Url.Action("Contact", "Home")" class="btn btn-success px-4">@Localization.L("Ask a question")</a>
+        <a href="@Url.Action("Index", "Home")" class="btn btn-outline-secondary px-4">@Localization.L("Go to marketplace")</a>
+    </div>
+
+</div>

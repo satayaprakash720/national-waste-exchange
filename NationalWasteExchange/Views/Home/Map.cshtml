@@ -1,0 +1,382 @@
+﻿@{
+    ViewBag.Title = Localization.L("Nearby Producers");
+    ViewBag.MetaTitle = "Nearby Waste Producers Map | National Waste Exchange";
+    ViewBag.MetaDescription = "Find nearby waste producers and recyclable material sellers across Myanmar on the National Waste Exchange map.";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link rel="stylesheet" href="@Url.Content("~/Content/vendor/leaflet/leaflet.css")" />
+<style>
+    .map-page { display: flex; height: calc(100vh - 180px); min-height: 500px; }
+    .map-sidebar { width: 100%; max-width: 360px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; flex-shrink: 0; }
+    .map-sidebar-header { padding: 16px; border-bottom: 1px solid #e0e0e0; background: #f8f9fa; }
+    .map-sidebar-results { flex: 1; overflow-y: auto; padding: 12px; }
+    #mapCanvas { flex: 1; min-width: 0; }
+    .search-box { position: relative; }
+    .search-box input { width: 100%; padding: 10px 50px 10px 36px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+    .search-box i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #999; }
+    .search-box button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+    .search-box .btn { padding: 4px 10px; font-size: 13px; }
+    .locate-btn { width: 100%; margin-top: 8px; }
+    .marker-card { background: #fff; border: 2px solid #e0e0e0; border-radius: 12px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .15s; }
+    .marker-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,.12); }
+    .marker-card.nearest { border-color: #149b61; background: #f0faf4; box-shadow: 0 2px 10px rgba(20,155,97,.15); }
+    .marker-card .mc-badge { display: inline-block; font-size: 10px; font-weight: 700; color: #fff; background: #149b61; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
+    .marker-card .mc-name { font-weight: 700; font-size: 15px; color: #1a1a1a; }
+    .marker-card .mc-addr { font-size: 12px; color: #666; margin-top: 2px; }
+    .marker-card .mc-dist { font-size: 13px; color: #149b61; font-weight: 700; margin-top: 6px; }
+    .marker-card .mc-materials { font-size: 12px; color: #555; margin-top: 6px; }
+    .marker-card .mc-materials .mc-mat { display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 6px; margin: 2px 2px 0 0; font-size: 11px; }
+    .marker-card .mc-profile { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; color: #149b61; text-decoration: none; }
+    .marker-card .mc-profile:hover { text-decoration: underline; }
+    .no-results { color: #999; text-align: center; padding: 20px 0; font-size: 14px; }
+    .search-status { font-size: 12px; color: #666; padding: 0 0 8px 0; }
+    .geo-status { font-size: 11px; color: #888; margin-top: 4px; }
+    /* Pulsing nearest marker */
+    .nearest-pulse { animation: pulse 1.5s ease-in-out infinite; }
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.25); }
+    }
+    .leaflet-popup-content { max-width: 260px; }
+    .popup-name { font-weight: 700; font-size: 14px; }
+    .popup-addr { font-size: 12px; color: #666; margin-top: 2px; }
+    .popup-dist { font-size: 12px; color: #149b61; font-weight: 600; margin-top: 4px; }
+    .popup-mats { margin-top: 6px; }
+    .popup-mat { display: inline-block; background: #e8f5e9; color: #2e7d32; padding: 2px 7px; border-radius: 4px; font-size: 11px; margin: 2px 3px 0 0; white-space: nowrap; }
+    .leaflet-container .popup-link { display: inline-block; margin-top: 8px; background: #149b61; color: #fff; padding: 4px 12px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; }
+    .leaflet-container .popup-link:hover { background: #0f8c54; }
+    @@media (max-width: 768px) {
+        .map-page { flex-direction: column; height: auto; }
+        .map-sidebar { width: 100%; max-height: 240px; }
+        #mapCanvas { height: 400px; }
+    }
+</style>
+
+<h1 class="visually-hidden">@Localization.L("Nearby Producers Map")</h1>
+<div class="map-page">
+    <!-- Sidebar: location input + results list -->
+    <div class="map-sidebar">
+        <div class="map-sidebar-header">
+            <h6 class="fw-bold mb-2"><i class="bi bi-geo-alt me-1" style="color:#149b61;"></i> @Localization.L("Nearby Producers")</h6>
+
+            <button class="btn btn-success btn-sm w-100" id="useMyLocation">
+                <i class="bi bi-crosshair me-1"></i> @Localization.L("Use My Current Location")
+            </button>
+            <div class="search-status geo-status" id="geoStatus"></div>
+
+            <div class="d-flex align-items-center gap-2 mt-2">
+                <label for="radiusInput" class="small fw-semibold text-muted mb-0">@Localization.L("Max distance"):</label>
+                <select id="radiusInput" class="form-select form-select-sm" style="width:auto;">
+                    <option value="10">10 km</option>
+                    <option value="25">25 km</option>
+                    <option value="50" selected>50 km</option>
+                    <option value="100">100 km</option>
+                    <option value="200">200 km</option>
+                    <option value="0">@Localization.L("Any distance")</option>
+                </select>
+            </div>
+            <div class="search-box" style="margin-top:10px;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="searchInput" placeholder="@Localization.L("Enter location or city")" style="flex:1;min-width:0;" />
+                <button class="btn btn-sm btn-outline-success" id="searchBtn">@Localization.L("Go")</button>
+            </div>
+            <div class="search-status" id="searchStatus"></div>
+        </div>
+        <div class="map-sidebar-results" id="resultsPanel">
+            <div class="no-results" id="noResults">@Localization.L("Loading producers...")</div>
+        </div>
+    </div>
+    <!-- Leaflet map -->
+    <div id="mapCanvas"></div>
+</div>
+
+<script src="@Url.Content("~/Content/vendor/leaflet/leaflet.js")"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    /* === Map init: centred on Myanmar === */
+    var myanmar = [19.7633, 96.0785];
+    var map = L.map('mapCanvas', { zoomControl: true }).setView(myanmar, 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 18
+    }).addTo(map);
+
+    /* === Icons === */
+    /* Photo pin: round photo with the person's name label, Google-Maps style.
+       Producers get a green pin, recyclers a blue one with a recycle glyph. */
+    function markerIcon(m, isNearest) {
+        var img = m.photo || '';
+        var ring = isNearest ? '#ff6f00' : '#149b61';
+        var pulse = isNearest ? 'nearest-pulse' : '';
+        var inner = img
+            ? '<div class="' + pulse + '" style="width:46px;height:46px;border-radius:50%;border:3px solid ' + ring + ';box-shadow:0 2px 10px rgba(0,0,0,.35);background:#e8f5e9 url(' + img + ') center/cover no-repeat;"></div>'
+            : '<div class="' + pulse + '" style="background:' + ring + ';color:#fff;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.35);border:3px solid #fff;">&#127981;</div>';
+        var label = '<div style="background:#fff;border:1px solid #ddd;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:600;color:#1a1a1a;box-shadow:0 1px 4px rgba(0,0,0,.2);margin-top:2px;text-align:center;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(m.name) + '</div>';
+        return L.divIcon({
+            className: '',
+            html: '<div style="display:flex;flex-direction:column;align-items:center;">' + inner + label + '</div>',
+            iconSize: [46, 74], iconAnchor: [23, 74], popupAnchor: [0, -72]
+        });
+    }
+
+    /* The signed-in user's own pin. Purely a distance/zoom reference - it is never
+       added to the nearby list and is not one of the marketplace accounts. */
+    var youIcon = L.divIcon({
+        className: '',
+        html: '<div style="display:flex;flex-direction:column;align-items:center;">' +
+              '<div style="background:#e53935;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.3);">&#128205;</div>' +
+              '<div style="background:#fff;border:2px solid #e53935;border-radius:10px;padding:2px 8px;margin-top:2px;font-size:11px;font-weight:700;color:#e53935;box-shadow:0 1px 4px rgba(0,0,0,.2);white-space:nowrap;">@Localization.L("Your Location")</div>' +
+              '</div>',
+        iconSize: [28, 52], iconAnchor: [14, 52], popupAnchor: [0, -50]
+    });
+
+    /* === Haversine distance (km) === */
+    function haversine(lat1, lng1, lat2, lng2) {
+        var R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLng = (lng2 - lng1) * Math.PI / 180;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function distLabel(d) {
+        if (d < 1) return Math.round(d * 1000) + ' m';
+        if (d < 10) return d.toFixed(1) + ' km';
+        return Math.round(d) + ' km';
+    }
+
+    function locLabel(m) {
+        var parts = [];
+        if (m.address) parts.push(m.address);
+        if (m.city) parts.push(m.city);
+        if (m.region) parts.push(m.region);
+        /* De-duplicate: drop a part if it's already contained in another part's text */
+        var clean = [];
+        for (var i = 0; i < parts.length; i++) {
+            if (!clean.some(function (c) {
+                return c.toLowerCase().indexOf(parts[i].toLowerCase()) !== -1
+                    || parts[i].toLowerCase().indexOf(c.toLowerCase()) !== -1;
+            })) {
+                clean.push(parts[i]);
+            }
+        }
+        return clean.join(', ');
+    }
+
+    /* === State === */
+    var allMarkers = [];
+    var leafletMarkers = L.layerGroup().addTo(map);
+    var youMarker = null;
+    var searchOrigin = null;
+    var resultsPanel = document.getElementById('resultsPanel');
+    var statusEl     = document.getElementById('searchStatus');
+    var geoStatusEl  = document.getElementById('geoStatus');
+    var noResultsEl  = document.getElementById('noResults');
+    var searchInput  = document.getElementById('searchInput');
+    var searchBtn    = document.getElementById('searchBtn');
+    var radiusInput  = document.getElementById('radiusInput');
+    var locateBtn    = document.getElementById('useMyLocation');
+
+    /* Server-provided coordinates for the signed-in user's business location. */
+    var myLat = @((ViewBag.MyLatitude != null) ? ViewBag.MyLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null");
+    var myLng = @((ViewBag.MyLongitude != null) ? ViewBag.MyLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null");
+    var isLoggedIn = @((ViewBag.IsLoggedIn ?? false) ? "true" : "false");
+    var bizProfileUrl = @((ViewBag.BizProfileUrl != null) ? Html.Raw("\"" + ViewBag.BizProfileUrl.ToString().Replace("\"", "\\\"") + "\"") : Html.Raw("null"));
+
+    /* === Load producers from server === */
+    fetch('@Url.Action("MapMarkers", "Home")')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            allMarkers = data;
+            noResultsEl.textContent = data.length ? '' : '@Localization.L("No producers have set their GPS coordinates yet.")';
+            /* Signed-in user with saved coordinates: drop a standalone "Your Location"
+               pin. It is only a distance/zoom reference and is never listed. */
+            if (isLoggedIn && typeof myLat === 'number' && typeof myLng === 'number') {
+                youMarker = L.marker([myLat, myLng], { icon: youIcon, zIndexOffset: 1000 })
+                    .addTo(map)
+                    .bindPopup('<strong>@Localization.L("Your Location")</strong>');
+            }
+            /* If no origin yet, just show all without distance */
+            if (!searchOrigin) renderMarkers(data);
+        })
+        .catch(function () {
+            noResultsEl.textContent = '@Localization.L("Failed to load producers.")';
+        });
+
+    /* === Render markers + sidebar === */
+    function renderMarkers(list) {
+        leafletMarkers.clearLayers();
+        resultsPanel.innerHTML = '';
+
+        if (!list.length) {
+            resultsPanel.innerHTML = '<div class="no-results">@Localization.L("No producers found.")</div>';
+            return;
+        }
+
+        list.forEach(function (m, idx) {
+            var isNearest = (idx === 0 && searchOrigin);
+            var icon = markerIcon(m, isNearest);
+
+            /* Popup HTML */
+            var locText = locLabel(m);
+            var popupHtml = '<div>';
+            if (m.photo) {
+                popupHtml += '<img src="' + m.photo + '" alt="' + esc(m.name) + '" style="width:100%;height:96px;object-fit:cover;border-radius:8px;margin-bottom:8px;" onerror="var im=this;im.parentNode.removeChild(im);" />';
+            }
+            popupHtml += '<div class="popup-name">&#127981; ' + esc(m.name) + '</div>' +
+                '<div class="popup-addr">' + esc(locText) + '</div>' +
+                (m._dist != null ? '<div class="popup-dist">' + distLabel(m._dist) + '</div>' : '');
+            popupHtml += '<a class="popup-link" href="' + m.profileUrl + '">@Localization.L("View Profile") &#8594;</a></div>';
+            var marker = L.marker([m.lat, m.lng], { icon: icon }).addTo(leafletMarkers);
+            marker.bindPopup(popupHtml, { maxWidth: 260 });
+
+            /* Sidebar card */
+            var card = document.createElement('div');
+            card.className = 'marker-card' + (isNearest ? ' nearest' : '');
+            var cardHtml = '';
+            if (isNearest) cardHtml += '<div class="mc-badge"><i class="bi bi-star-fill"></i> @Localization.L("NEAREST")</div>';
+            cardHtml += '<div style="display:flex;gap:10px;align-items:flex-start;">';
+            cardHtml += '<img src="' + (m.photo || '/Content/images/placeholder.svg') + '" alt="' + esc(m.name) + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid #e8f5e9;background:#f0faf4;flex-shrink:0;" onerror="var im=this;im.style.display=\'none\';" />';
+            cardHtml += '<div style="min-width:0;">';
+            cardHtml += '<div class="mc-name">' + esc(m.name) + '</div>';
+            cardHtml += '<div class="mc-addr">' + esc(locText) + '</div>';
+            if (m._dist != null) cardHtml += '<div class="mc-dist">' + distLabel(m._dist) + '</div>';
+            cardHtml += '<a class="mc-profile" href="' + m.profileUrl + '">@Localization.L("View Profile") &#8594;</a>';
+            cardHtml += '</div></div>';
+            card.innerHTML = cardHtml;
+
+            card.addEventListener('click', function (ev) {
+                /* Let the "View Profile" link navigate instead of opening the popup */
+                if (ev.target && ev.target.closest && ev.target.closest('a')) return;
+                map.setView([m.lat, m.lng], 15);
+                marker.openPopup();
+            });
+            resultsPanel.appendChild(card);
+        });
+
+        /* Fit map so the zoom level depends on how far the producers are
+           from the signed-in user's location. */
+        var pts = list.map(function (m) { return [m.lat, m.lng]; });
+        if (searchOrigin) pts.push([searchOrigin.lat, searchOrigin.lng]);
+        else if (youMarker) pts.push(youMarker.getLatLng());
+        if (pts.length) {
+            map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 13 });
+        }
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        var d = document.createElement('div');
+        d.appendChild(document.createTextNode(s));
+        return d.innerHTML;
+    }
+
+    /* === Set origin, sort, render === */
+    function setOrigin(lat, lng, label) {
+        searchOrigin = { lat: lat, lng: lng };
+
+        /* (Re)draw the standalone "Your Location" pin at the given coordinates. */
+        if (youMarker) map.removeLayer(youMarker);
+        youMarker = L.marker([lat, lng], { icon: youIcon, zIndexOffset: 1000 })
+            .addTo(map)
+            .bindPopup('<strong>@Localization.L("Your Location")</strong>');
+
+        /* Calculate distance from origin for every producer */
+        allMarkers.forEach(function (m) {
+            m._dist = haversine(lat, lng, m.lat, m.lng);
+        });
+
+        /* Read the active radius (km); 0 or empty = no limit / show all */
+        var radius = parseFloat(radiusInput.value) || 0;
+
+        /* Filter to only producers within the radius */
+        var within = radius > 0
+            ? allMarkers.filter(function (m) { return m._dist <= radius; })
+            : allMarkers.slice();
+
+        /* Sort strictly by distance ascending (closest first) */
+        within.sort(function (a, b) { return a._dist - b._dist; });
+
+        if (radius > 0) {
+            statusEl.innerHTML = within.length + ' ' + '@Localization.L("producer(s) within")' + ' ' + radius + ' km ' + '@Localization.L("of your location,")' + ' <i class="bi bi-star-fill"></i> ' + '@Localization.L("NEAREST first.")';
+        } else {
+            statusEl.innerHTML = within.length + ' ' + '@Localization.L("producer(s) found,")' + ' <i class="bi bi-star-fill"></i> ' + '@Localization.L("NEAREST first.")';
+        }
+        renderMarkers(within);
+
+        map.setView([lat, lng], 11);
+    }
+
+    /* === Manual search via Nominatim === */
+    function doSearch() {
+        var q = searchInput.value.trim();
+        if (!q) return;
+        statusEl.textContent = '@Localization.L("Searching...")';
+
+        fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=mm&q=' + encodeURIComponent(q), {
+            headers: { 'Accept-Language': 'en' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (results) {
+            if (!results.length) {
+                statusEl.textContent = '@Localization.L("Location not found in Myanmar.")';
+                return;
+            }
+            var place = results[0];
+            setOrigin(parseFloat(place.lat), parseFloat(place.lon), place.display_name);
+        })
+        .catch(function () {
+            statusEl.textContent = '@Localization.L("Search failed. Try again.")';
+        });
+    }
+
+    searchBtn.addEventListener('click', doSearch);
+    searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') doSearch();
+    });
+
+    /* Re-apply filter/sort when the radius changes (only if we already have an origin). */
+    radiusInput.addEventListener('change', function () {
+        if (searchOrigin) {
+            setOrigin(searchOrigin.lat, searchOrigin.lng, '@Localization.L("Your Location")');
+        }
+    });
+
+    /* === Use My Current Location ===
+       Signed-in user: uses their saved Business Profile coordinates (their real
+       business location). No IP approximation is used.
+       Visitor: must log in first, then their own pin is added to the map. */
+    locateBtn.addEventListener('click', function () {
+        /* Not logged in -> ask to log in, then come back to this map. */
+        if (!isLoggedIn) {
+            var goLogin = confirm('@Localization.L("Please log in to use \"My Current Location\".")\n\n' +
+                                  '@Localization.L("Once logged in your account is shown on the map and we can centre the map on your location.")\n\n' +
+                                  '@Localization.L("Log in now?")');
+            if (goLogin) {
+                window.location.href = '@Url.Action("Login", "Account")?returnUrl=' +
+                                       encodeURIComponent(window.location.pathname + window.location.search);
+            }
+            return;
+        }
+
+        if (typeof myLat === 'number' && typeof myLng === 'number') {
+            geoStatusEl.textContent = '@Localization.L("Using your business location.")';
+            setOrigin(myLat, myLng, '@Localization.L("My Business Location")');
+            return;
+        }
+
+        /* Logged in but no coordinates saved yet: send them to their profile to pin it. */
+        if (bizProfileUrl) {
+            var ok = confirm('@Localization.L("You have not set your business location yet. Set it now in your Business Profile?")');
+            if (ok) { window.location.href = bizProfileUrl; }
+        } else if (typeof nweToastInfo === "function") {
+            nweToastInfo('@Localization.L("Please set your business location from your Business Profile to use \"My Current Location\".")');
+        }
+    }); 
+
+});
+</script>

@@ -1,0 +1,202 @@
+@{
+    // Bottom navigation for phones. Replaces the hamburger/sidebar toggle:
+    // primary destinations are one tap away, everything else lives under "More",
+    // which opens the existing off-canvas sidebar.
+    var controllerObj = ViewContext.RouteData.Values["controller"];
+    var actionObj = ViewContext.RouteData.Values["action"];
+    var currentController = controllerObj != null ? controllerObj.ToString() : string.Empty;
+    var currentAction = actionObj != null ? actionObj.ToString() : string.Empty;
+    var role = Session["Role"] != null ? Session["Role"].ToString() : string.Empty;
+
+    var isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isProducer = string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase);
+    var isRecycler = string.Equals(role, "Recycler", StringComparison.OrdinalIgnoreCase);
+    var isSignedIn = Session["UserId"] != null;
+
+    Func<string, string, bool> onPage = (ctrl, act) =>
+        currentController.Equals(ctrl, StringComparison.OrdinalIgnoreCase) &&
+        currentAction.Equals(act, StringComparison.OrdinalIgnoreCase);
+
+    var isBrowsePage = onPage("Home", "Index")
+        && string.Equals(Request.QueryString["browse"], "true", StringComparison.OrdinalIgnoreCase);
+    var isSettingsPage = currentAction.Equals("Settings", StringComparison.OrdinalIgnoreCase) &&
+        (currentController.Equals("Account", StringComparison.OrdinalIgnoreCase)
+         || currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase)
+         || currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+
+    var moreActive = false;
+    if (isAdmin)
+    {
+        var isAdminDashboard = onPage("Admin", "Dashboard") || onPage("Admin", "Index");
+        moreActive = (onPage("Admin", "ContactMessages") || onPage("Admin", "Settings")) && !isAdminDashboard;
+    }
+    else if (isProducer)
+    {
+        moreActive = onPage("WasteProducer", "BusinessProfile")
+            || onPage("WasteProducer", "PaymentSettings")
+            || onPage("Messages", "Index") || onPage("Messages", "Thread") || onPage("Messages", "New")
+            || onPage("Home", "Index")
+            || isSettingsPage;
+    }
+    else if (isRecycler)
+    {
+        moreActive = onPage("Home", "Map")
+            || onPage("Recycler", "BusinessProfile")
+            || onPage("Favorites", "Index")
+            || onPage("Messages", "Index") || onPage("Messages", "Thread") || onPage("Messages", "New")
+            || isSettingsPage;
+    }
+}
+@if (!isSignedIn)
+{
+    var guestMoreActive = onPage("Home", "FAQ")
+        || onPage("Account", "Login")
+        || onPage("Account", "Register");
+
+    <nav class="mobile-tabbar d-lg-none" aria-label="@Localization.L("Mobile navigation")">
+        <a class="mobile-tabbar-link @(onPage("Home", "Index") ? "active" : "")"
+           href="@Url.Action("Index", "Home")">
+            <i class="bi bi-house"></i>
+            <span class="mtb-label">@Localization.L("Home")</span>
+        </a>
+        <a class="mobile-tabbar-link @(onPage("Home", "Map") ? "active" : "")"
+           href="@Url.Action("Map", "Home")">
+            <i class="bi bi-geo-alt"></i>
+            <span class="mtb-label">@Localization.L("Map")</span>
+        </a>
+        <a class="mobile-tabbar-link @(onPage("Home", "About") ? "active" : "")"
+           href="@Url.Action("About", "Home")">
+            <i class="bi bi-info-circle"></i>
+            <span class="mtb-label">@Localization.L("About Us")</span>
+        </a>
+        <a class="mobile-tabbar-link @(onPage("Home", "Contact") ? "active" : "")"
+           href="@Url.Action("Contact", "Home")">
+            <i class="bi bi-envelope"></i>
+            <span class="mtb-label">@Localization.L("Contact")</span>
+        </a>
+        <button type="button"
+                id="sidebarToggle"
+                class="mobile-tabbar-link mobile-tabbar-more @(guestMoreActive ? "active" : "")"
+                aria-label="@Localization.L("More")">
+            <i class="bi bi-grid"></i>
+            <span class="mtb-label">@Localization.L("More")</span>
+        </button>
+    </nav>
+}
+else
+{
+    <nav class="mobile-tabbar d-lg-none" aria-label="@Localization.L("Mobile navigation")">
+        @if (isAdmin)
+        {
+            <a class="mobile-tabbar-link @(onPage("Admin", "Dashboard") || onPage("Admin", "Index") ? "active" : "")"
+               href="@Url.Action("Dashboard", "Admin")">
+                <i class="bi bi-house-door"></i>
+                <span class="mtb-label">@Localization.L("Dashboard")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("Admin", "Users") ? "active" : "")"
+               href="@Url.Action("Users", "Admin")"
+               data-notif="users">
+                <i class="bi bi-people"></i>
+                <span class="mtb-label">@Localization.L("Users")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("Admin", "ListingApprovals") ? "active" : "")"
+               href="@Url.Action("ListingApprovals", "Admin")"
+               data-notif="listings">
+                <i class="bi bi-box-seam"></i>
+                <span class="mtb-label">@Localization.L("Approvals")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("Admin", "ManageRequests") ? "active" : "")"
+               href="@Url.Action("ManageRequests", "Admin")"
+               data-notif="escrow">
+                <i class="bi bi-receipt"></i>
+                <span class="mtb-label">@Localization.L("Transactions")</span>
+            </a>
+        }
+        else if (isProducer)
+        {
+            <a class="mobile-tabbar-link @(onPage("WasteProducer", "Index") ? "active" : "")"
+               href="@Url.Action("Index", "WasteProducer")">
+                <i class="bi bi-house"></i>
+                <span class="mtb-label">@Localization.L("Dashboard")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("WasteProducer", "CreatePickup") ? "active" : "")"
+               href="@Url.Action("CreatePickup", "WasteProducer")">
+                <i class="bi bi-plus-square-fill"></i>
+                <span class="mtb-label">@Localization.L("Add Product")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("WasteProducer", "ManageListings") ? "active" : "")"
+               href="@Url.Action("ManageListings", "WasteProducer")"
+               data-notif="listings">
+                <i class="bi bi-box-seam-fill"></i>
+                <span class="mtb-label">@Localization.L("Products")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("WasteProducer", "Orders") ? "active" : "")"
+               href="@Url.Action("Orders", "WasteProducer")"
+               data-notif="producerorders">
+                <i class="bi bi-bag-check"></i>
+                <span class="mtb-label">@Localization.L("Orders")</span>
+            </a>
+        }
+        else if (isRecycler)
+        {
+            <a class="mobile-tabbar-link @(onPage("Recycler", "Index") ? "active" : "")"
+               href="@Url.Action("Index", "Recycler")">
+                <i class="bi bi-house"></i>
+                <span class="mtb-label">@Localization.L("Dashboard")</span>
+            </a>
+            <a class="mobile-tabbar-link @(isBrowsePage ? "active" : "")"
+               href="@Url.Action("Index", "Home", new { browse = true })">
+                <i class="bi bi-search"></i>
+                <span class="mtb-label">@Localization.L("Browse")</span>
+            </a>
+            <a class="mobile-tabbar-link @(onPage("Recycler", "MyOrders") ? "active" : "")"
+               href="@Url.Action("MyOrders", "Recycler")"
+               data-notif="myrequests">
+                <i class="bi bi-bag-check"></i>
+                <span class="mtb-label">@Localization.L("My Orders")</span>
+            </a>
+            <a class="mobile-tabbar-link @(currentController.Equals("Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+               href="@Url.Action("Inbox", "Messages")"
+               data-notif="messages">
+                <i class="bi bi-chat-dots"></i>
+                <span class="mtb-label">@Localization.L("Messages")</span>
+            </a>
+        }
+        else
+        {
+            <a class="mobile-tabbar-link active" href="@Url.Action("Index", "Home")">
+                <i class="bi bi-house"></i>
+                <span class="mtb-label">@Localization.L("Home")</span>
+            </a>
+            <a class="mobile-tabbar-link" href="@Url.Action("Index", "Home", new { browse = true })">
+                <i class="bi bi-search"></i>
+                <span class="mtb-label">@Localization.L("Browse")</span>
+            </a>
+        }
+
+        <button type="button"
+                id="sidebarToggle"
+                class="mobile-tabbar-link mobile-tabbar-more @(moreActive ? "active" : "")"
+                data-notif="more"
+                aria-label="@Localization.L("More")">
+            <i class="bi bi-grid"></i>
+            <span class="mtb-label">@Localization.L("More")</span>
+        </button>
+    </nav>
+}
+
+<script>
+    (function () {
+        // On public pages there is no dashboard sidebar: "More" opens the
+        // existing top navigation collapse instead. Dashboard layouts bind
+        // #sidebarToggle to their off-canvas sidebar, so skip them here.
+        var more = document.getElementById('sidebarToggle');
+        if (!more || document.querySelector('.sidebar')) return;
+        more.addEventListener('click', function () {
+            var nav = document.getElementById('mainNav');
+            if (!nav || !window.bootstrap || !bootstrap.Collapse) return;
+            bootstrap.Collapse.getOrCreateInstance(nav, { toggle: false }).toggle();
+        });
+    })();
+</script>

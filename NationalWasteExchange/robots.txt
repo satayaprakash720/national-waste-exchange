@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /Account
+Disallow: /Admin
+Disallow: /WasteProducer
+Disallow: /Recycler
+Disallow: /Messages
+Disallow: /Favorites
+Disallow: /Receipts
+Disallow: /Home/BuyNow
+Disallow: /Home/SearchListings
+
+Sitemap: http://nationalwasteexchange.tryasp.net/sitemap.xml

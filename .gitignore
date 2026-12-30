@@ -1,0 +1,43 @@
+# Build output & Visual Studio
+bin/
+obj/
+.vs/
+packages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.tmp
+*.log
+*.bak
+*.bak*
+
+# Runtime data: never commit real uploads, payment receipts, verification documents,
+# mail spool, error logs or local database files.
+NationalWasteExchange/App_Data/**
+!NationalWasteExchange/App_Data/Receipts/
+NationalWasteExchange/App_Data/Receipts/*
+!NationalWasteExchange/App_Data/Receipts/.gitkeep
+!NationalWasteExchange/App_Data/Verifications/
+NationalWasteExchange/App_Data/Verifications/*
+!NationalWasteExchange/App_Data/Verifications/.gitkeep
+
+NationalWasteExchange/Uploads/**
+!NationalWasteExchange/Uploads/Web.config
+!NationalWasteExchange/Uploads/Listings/
+NationalWasteExchange/Uploads/Listings/*
+!NationalWasteExchange/Uploads/Listings/.gitkeep
+!NationalWasteExchange/Uploads/PaymentQr/
+NationalWasteExchange/Uploads/PaymentQr/*
+!NationalWasteExchange/Uploads/PaymentQr/.gitkeep
+!NationalWasteExchange/Uploads/Profiles/
+NationalWasteExchange/Uploads/Profiles/*
+!NationalWasteExchange/Uploads/Profiles/.gitkeep
+
+NationalWasteExchange/Content/Receipts/*
+!NationalWasteExchange/Content/Receipts/web.config
+
+NationalWasteExchangeDbData/
+*.mdf
+*.ldf
+*.ndf

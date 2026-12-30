@@ -1,0 +1,190 @@
+﻿@model NationalWasteExchange.ViewModels.AdminDashboardViewModel
+
+@{
+    ViewBag.Title = Localization.L("Admin Control Center");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    .stat-card {
+        background: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        display: flex;
+        align-items: center;
+        height: 100%;
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        margin-right: 15px;
+        flex-shrink: 0;
+    }
+
+    .icon-blue { background-color: #e3f2fd; color: #1565c0; }
+    .icon-green { background-color: #e8f5e9; color: #2e7d32; }
+    .icon-orange { background-color: #fff3e0; color: #ef6c00; }
+    .icon-teal { background-color: #e0f2f1; color: #00695c; }
+
+    .stat-title { font-size: 0.85rem; color: #6c757d; margin-bottom: 2px; font-weight: 500; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; margin: 0; }
+
+    .content-card {
+        background: #ffffff;
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+    }
+
+    .table-custom thead { background-color: #f8f9fa; }
+    .table-custom th {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        border-bottom: 1px solid #dee2e6;
+    }
+</style>
+
+<!-- Welcome Section -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2 class="fw-bold mb-1" style="color: #1a1a1a;">@Localization.L("Welcome back, Admin")</h2>
+        <p class="text-muted mb-0 d-none d-md-block">@Localization.L("System Architecture & Operations Management (Myanmar MSME Platform)")</p>
+    </div>
+    <div>
+        <span class="badge px-3 py-2 fs-6 shadow-sm d-none d-md-inline-block" style="background-color: #1b8354;">
+            <i class="bi bi-shield-check me-1"></i> @Localization.L("System Active")
+        </span>
+    </div>
+</div>
+    
+<!-- 3 Metrics Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <div class="stat-title">@Localization.L("1. Registered Users")</div>
+                <div class="stat-value">@Model.TotalUsers</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div>
+                <div class="stat-title">@Localization.L("2. Waste Listings")</div>
+                <div class="stat-value">@Model.TotalListings</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <i class="bi bi-house-heart-fill"></i>
+            </div>
+            <div>
+                <div class="stat-title">@Localization.L("3. Home Waste Producers")</div>
+                <div class="stat-value">@Model.TotalHomeWasteProducers</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Workflow Panels -->
+<div class="row g-4 mb-4">
+    <!-- Recent Registered Users -->
+    <div class="col-lg-6">
+        <div class="content-card h-100 p-4">
+            <h6 class="fw-bold mb-3 text-dark">
+                <i class="bi bi-person-badge me-2" style="color: #1b8354;"></i>@Localization.L("1. Recent Registered Users")
+            </h6>
+            <div class="table-responsive">
+<table class="table table-hover table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>@Localization.L("Username")</th>
+                            <th>@Localization.L("Role")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentUsers != null && Model.RecentUsers.Count > 0)
+                        {
+                            foreach (var user in Model.RecentUsers)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@(user.FullName ?? user.Email)</td>
+                                    <td><span class="badge bg-secondary">@user.Role</span></td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="2" class="text-center text-muted py-4">@Localization.L("No registered users found").</td>
+                            </tr>
+                        }
+                    </tbody>
+</table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Waste Listings Verification -->
+    <div class="col-lg-6">
+        <div class="content-card h-100 p-4">
+            <h6 class="fw-bold mb-3 text-dark">
+                <i class="bi bi-clipboard-check me-2" style="color: #1b8354;"></i>@Localization.L("2. Waste Listings Verification")
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-hover table-custom align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>@Localization.L("Title")</th>
+                            <th>@Localization.L("Category")</th>
+                            <th>@Localization.L("Qty")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentListings != null && Model.RecentListings.Count > 0)
+                        {
+                            foreach (var listing in Model.RecentListings)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@listing.Title</td>
+                                    <td>@Localization.L(listing.Category)</td>
+                                    <td>@listing.Quantity.ToString("0") @listing.Unit</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">@Localization.L("No listings pending verification").</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+

@@ -1,0 +1,146 @@
+﻿@model NationalWasteExchange.Models.WasteListing
+
+@{
+    ViewBag.Title = Localization.L("Edit Listing");
+    Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">@Localization.L("Edit Listing")</h3>
+        <p class="text-muted small mb-0">@Localization.L("Update the details of your waste listing").</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="card-body p-4">
+        @using (Html.BeginForm("EditListing", "WasteProducer", FormMethod.Post, new { enctype = "multipart/form-data" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(model => model.Id)
+            @Html.HiddenFor(model => model.UserId)
+            @Html.HiddenFor(model => model.CreatedAt)
+            @Html.HiddenFor(model => model.ImagePath)
+
+            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+            <div class="row g-3">
+                <!-- Title -->
+                <div class="col-md-8">
+                    @Html.LabelFor(model => model.Title, Localization.L("Title"), new { @class = "form-label fw-semibold" })
+                    @Html.TextBoxFor(model => model.Title, new { @class = "form-control", placeholder = Localization.L("e.g. Scrap Paper & Cardboard") })
+                    @Html.ValidationMessageFor(model => model.Title, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Category -->
+                <div class="col-md-4">
+                    @Html.LabelFor(model => model.WasteCategoryId, Localization.L("Waste Category"), new { @class = "form-label fw-semibold" })
+                    @Html.DropDownList("WasteCategoryId", null, Localization.L("-- Select Category --"), new { @class = "form-select" })
+                    @Html.ValidationMessageFor(model => model.WasteCategoryId, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Quantity -->
+                <div class="col-md-4">
+                    @Html.LabelFor(model => model.Quantity, Localization.L("Quantity"), new { @class = "form-label fw-semibold" })
+                    @Html.TextBoxFor(model => model.Quantity, new { @class = "form-control", type = "number", step = "1", min = "1" })
+                    @Html.ValidationMessageFor(model => model.Quantity, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Unit -->
+                <div class="col-md-4">
+                    @Html.LabelFor(model => model.Unit, Localization.L("Unit"), new { @class = "form-label fw-semibold" })
+                    @Html.DropDownList("Unit", ViewBag.UnitList as SelectList, Localization.L("-- Select Unit --"), new { @class = "form-select" })
+                    @Html.ValidationMessageFor(model => model.Unit, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Price Per Unit -->
+                <div class="col-md-4">
+                    @Html.LabelFor(model => model.PricePerUnit, Localization.L("Price Per Unit (MMK)"), new { @class = "form-label fw-semibold" })
+                    @Html.TextBoxFor(model => model.PricePerUnit, new { @class = "form-control", type = "number", step = "1", min = "1" })
+                    @Html.ValidationMessageFor(model => model.PricePerUnit, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Location -->
+                <div class="col-md-8">
+                    @Html.LabelFor(model => model.Location, Localization.L("Location"), new { @class = "form-label fw-semibold" })
+                    @Html.TextBoxFor(model => model.Location, new { @class = "form-control", placeholder = Localization.L("Pick-up location address") })
+                    @Html.ValidationMessageFor(model => model.Location, "", new { @class = "text-danger small" })
+                </div>
+
+
+
+                <!-- Description -->
+                <div class="col-12">
+                    @Html.LabelFor(model => model.Description, Localization.L("Description"), new { @class = "form-label fw-semibold" })
+                    @Html.TextAreaFor(model => model.Description, new { @class = "form-control", rows = "4", placeholder = Localization.L("Provide additional details about the waste listing...") })
+                    @Html.ValidationMessageFor(model => model.Description, "", new { @class = "text-danger small" })
+                </div>
+
+                <!-- Image Upload & Preview -->
+                <div class="col-12">
+                    <label class="form-label fw-semibold">@Localization.L("Product Image")</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="imagePreviewContainer">
+                            @if (!string.IsNullOrEmpty(Model.ImagePath))
+                            {
+                                <img src="@Url.Content(Model.ImagePath)" id="imgPreview" class="rounded border object-fit-cover" style="width: 80px; height: 80px;" />
+                            }
+                            else
+                            {
+                                <div id="noImgBox" class="bg-light rounded border d-flex align-items-center justify-content-center text-muted" style="width: 80px; height: 80px;">
+                                    <i class="bi bi-image fs-3"></i>
+                                </div>
+                            }
+                        </div>
+                        <div>
+                            <input type="file" name="imageFile" id="imageFileInput" class="form-control" accept="image/*" onchange="previewImage(event)" />
+                            <small class="text-muted d-block mt-1">@Localization.L("Upload a new image to replace the existing one").</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Buttons -->
+                <div class="col-12 text-end mt-4">
+                    <a href="@Url.Action("ManageListings", "WasteProducer")" class="btn btn-light me-2 px-4">@Localization.L("Cancel")</a>
+                    <button type="submit" class="btn btn-success px-4">@Localization.L("Save Changes")</button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Image Preview Script -->
+<script>
+    function previewImage(event) {
+        const reader = new FileReader();
+        reader.onload = function () {
+            const container = document.getElementById('imagePreviewContainer');
+            container.innerHTML = `<img src="${reader.result}" class="rounded border object-fit-cover" style="width: 80px; height: 80px;" />`;
+        };
+        if (event.target.files[0]) {
+            reader.readAsDataURL(event.target.files[0]);
+        }
+    }
+
+    // Quantity and Price must be whole numbers of at least 1 (no decimals, no 0).
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll('input[name="Quantity"], input[name="PricePerUnit"]').forEach(function (input) {
+            input.addEventListener('keydown', function (e) {
+                if (['.', ',', 'e', 'E', '+', '-'].indexOf(e.key) >= 0) {
+                    e.preventDefault();
+                }
+            });
+            function clamp() {
+                var min = parseFloat(input.getAttribute('min')) || 1;
+                var v = input.value === '' ? NaN : parseFloat(input.value);
+                if (!v || v < min) {
+                    input.value = min;
+                } else {
+                    input.value = Math.floor(v);
+                }
+            }
+            input.addEventListener('blur', clamp);
+            input.addEventListener('change', clamp);
+        });
+    });
+</script>

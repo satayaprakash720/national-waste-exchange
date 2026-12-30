@@ -1,0 +1,114 @@
+﻿@model NationalWasteExchange.ViewModels.ChangePasswordViewModel
+
+@{
+    ViewBag.Title = Localization.L("Admin Settings");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    .settings-card {
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .settings-card-header {
+        background-color: #2d4339;
+        color: #ffffff;
+        padding: 14px 20px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .settings-card-body {
+        padding: 25px 30px;
+    }
+
+    .form-label-custom {
+        font-weight: 600;
+        color: #1a1a1a;
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+    }
+
+    .form-control-custom {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 0.95rem;
+        background-color: #ffffff;
+    }
+
+        .form-control-custom:focus {
+            border-color: #1b8354;
+            box-shadow: 0 0 0 0.2rem rgba(27, 131, 84, 0.15);
+        }
+
+    .btn-update-password {
+        background: linear-gradient(135deg, #1c7a4e 0%, #19a968 100%);
+        color: #ffffff;
+        font-weight: 700;
+        padding: 11px 24px;
+        border-radius: 999px;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        letter-spacing: .2px;
+        box-shadow: 0 10px 22px rgba(21, 97, 61, .22), inset 0 1px 0 rgba(255, 255, 255, .22);
+        transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+
+        .btn-update-password:hover {
+            background: linear-gradient(135deg, #1c7a4e 0%, #19a968 100%);
+            color: #ffffff;
+            transform: translateY(-1px);
+            filter: brightness(1.03);
+            box-shadow: 0 14px 28px rgba(21, 97, 61, .28), inset 0 1px 0 rgba(255, 255, 255, .22);
+        }
+</style>
+
+<!-- Page Header -->
+<div class="mb-4">
+    <h2 class="fw-bold mb-1" style="color: #1a1a1a;">@Localization.L("Account Settings")</h2>
+    <p class="text-muted mb-0">@Localization.L("Manage system admin security and credentials")</p>
+</div>
+
+<!-- Change Password Design -->
+<div class="settings-card">
+    <div class="settings-card-header">
+        <i class="bi bi-shield-lock"></i> @Localization.L("Change Password")
+    </div>
+    <div class="settings-card-body">
+        @using (Html.BeginForm("Settings", "Admin", FormMethod.Post, new { id = "changePasswordForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+            <div class="mb-3">
+                <label for="CurrentPassword" class="form-label-custom">@Localization.L("Current Password")</label>
+                <input type="password" id="CurrentPassword" name="CurrentPassword" class="form-control form-control-custom" required />
+            </div>
+
+            <div class="mb-3">
+                <label for="NewPassword" class="form-label-custom">@Localization.L("New Password")</label>
+                <input type="password" id="NewPassword" name="NewPassword" class="form-control form-control-custom" required />
+            </div>
+
+            <div class="mb-4">
+                <label for="ConfirmPassword" class="form-label-custom">@Localization.L("Confirm Password")</label>
+                <input type="password" id="ConfirmPassword" name="ConfirmPassword" class="form-control form-control-custom" required />
+            </div>
+
+            <button type="submit" class="btn btn-update-password">
+                <i class="bi bi-key"></i> @Localization.L("Update Password")
+            </button>
+        }
+    </div>
+</div>

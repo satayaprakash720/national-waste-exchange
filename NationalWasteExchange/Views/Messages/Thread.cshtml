@@ -1,0 +1,362 @@
+@model IEnumerable<NationalWasteExchange.Models.Message>
+
+@{
+    ViewBag.Title = Localization.L("Conversation");
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    }
+    else if (string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+    }
+
+    int currentUserId = ViewBag.CurrentUserId != null ? (int)ViewBag.CurrentUserId : 0;
+    string otherUserName = ViewBag.OtherUserName as string;
+    string listingTitle = ViewBag.ListingTitle as string;
+    string conversationType = ViewBag.ConversationType as string ?? "Direct";
+    var thread = ViewBag.Thread as NationalWasteExchange.Models.MessageThread;
+    int threadId = thread != null ? thread.Id : 0;
+    var otherUserId = thread != null
+        ? (thread.ProducerUserId == currentUserId ? thread.RecyclerUserId : thread.ProducerUserId)
+        : 0;
+
+    // "Related order" has to land on the right order list for the signed-in role.
+    string relatedOrdersUrl = null;
+    if (thread != null && thread.OrderId.HasValue)
+    {
+        if (string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase))
+        {
+            relatedOrdersUrl = thread.ListingId.HasValue
+                ? Url.Action("Orders", "WasteProducer", new { id = thread.ListingId.Value })
+                : Url.Action("Orders", "WasteProducer");
+        }
+        else if (string.Equals(role, "Recycler", StringComparison.OrdinalIgnoreCase))
+        {
+            relatedOrdersUrl = Url.Action("MyOrders", "Recycler");
+        }
+    }
+}
+
+<style>
+    .chat-card { border: 1px solid #e4ece8; border-radius: 14px; overflow: hidden; background: #fff; }
+    .chat-head { background: #f4faf7; border-bottom: 1px solid #e4ece8; }
+    .chat-body { max-height: 58vh; overflow-y: auto; padding: 1rem; background: #fbfdfc; }
+
+    /* The conversation page hides the vertical scroll bars on the right edge
+       (page, message list and reply box). Scrolling with the wheel, touch,
+       keyboard and the scrollbar-free track still works as before. */
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    .chat-body::-webkit-scrollbar,
+    .composer-input::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    .chat-body,
+    .composer-input { scrollbar-width: none; -ms-overflow-style: none; }
+    .chat-bubble {
+        max-width: 78%; padding: .6rem .85rem; border-radius: 14px;
+        font-size: .92rem; line-height: 1.45; word-wrap: break-word;
+    }
+    .chat-bubble.mine { background: #19a968; color: #fff; border-bottom-right-radius: 4px; }
+    .chat-bubble.theirs { background: #eef2f0; color: #1f2d27; border-bottom-left-radius: 4px; }
+    .chat-meta { font-size: .7rem; opacity: .75; margin-top: .25rem; }
+    .thread-type {
+        display: inline-flex; align-items: center;
+        padding: .18rem .55rem; border-radius: 999px;
+        font-size: .65rem; font-weight: 700; letter-spacing: .35px;
+        text-transform: uppercase; white-space: nowrap; vertical-align: middle;
+    }
+    .thread-type-support { background: #fff4e5; color: #9a5b00; }
+    .thread-type-order { background: #e8f1ff; color: #1d4ed8; }
+    .thread-type-listing { background: #eef7e8; color: #3f7a1f; }
+    .thread-type-direct { background: #eef2f0; color: #55645d; }
+    .chat-row { display: flex; margin-bottom: .7rem; }
+    .chat-row.mine { justify-content: flex-end; }
+
+    /* ---- Reply box -------------------------------------------------------
+       Pinned to the bottom of the window so it is always within reach while
+       the conversation scrolls. The shell is a soft "pill" that lights up
+       when the member starts typing. */
+    .chat-composer {
+        position: fixed;
+        left: var(--sidebar-w);
+        right: 0;
+        bottom: 0;
+        z-index: 1028;
+        padding: 14px 28px calc(14px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(180deg, rgba(255, 255, 255, .94), #ffffff 42%);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid #e4ece8;
+        box-shadow: 0 -10px 30px rgba(20, 52, 39, .07);
+    }
+    .chat-composer-form {
+        margin: 0 auto;
+        max-width: 980px;
+    }
+    .composer-shell {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 7px 7px 7px 16px;
+        background: #f6faf8;
+        border: 1px solid #dbe7e1;
+        border-radius: 20px;
+        box-shadow: inset 0 1px 2px rgba(20, 52, 39, .05);
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+    }
+    .composer-shell:focus-within {
+        background: #ffffff;
+        border-color: #8fd5b4;
+        box-shadow: 0 0 0 4px rgba(25, 169, 104, .13);
+    }
+    .composer-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 42px;
+        max-height: 132px;
+        padding: 10px 0;
+        border: 0;
+        outline: 0;
+        resize: none;
+        overflow-y: hidden;
+        background: transparent;
+        color: #1f2d27;
+        font-family: inherit;
+        font-size: .95rem;
+        line-height: 1.45;
+    }
+    .composer-input::placeholder { color: #9bb0a6; }
+    .composer-send {
+        flex: 0 0 auto;
+        width: 46px;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 16px;
+        color: #ffffff;
+        font-size: 1.05rem;
+        background: linear-gradient(135deg, #22b977, #12935b);
+        box-shadow: 0 6px 14px rgba(18, 147, 91, .28);
+        transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+    .composer-send:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 9px 18px rgba(18, 147, 91, .34);
+    }
+    .composer-send:active { transform: translateY(0) scale(.97); }
+    .composer-send:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+    .composer-send .bi { transform: translateX(-1px); }
+    .composer-count {
+        display: none;
+        align-self: center;
+        margin-right: 2px;
+        color: #8aa197;
+        font-size: .7rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .composer-count.show { display: inline; }
+    .composer-count.near { color: #b8770f; }
+    .composer-count.full { color: #d9534f; }
+    .composer-hint {
+        margin-top: 7px;
+        padding-left: 7px;
+        color: #8aa197;
+        font-size: .74rem;
+        line-height: 1.35;
+    }
+
+    /* The conversation page owns the bottom of the screen: the reply box is
+       pinned there, so the global site footer is hidden on this page only.
+       This keeps the reply box from floating on top of the footer. */
+    footer { display: none !important; }
+
+    @@media (max-width: 991.98px) {
+        .chat-composer {
+            left: 0;
+            bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+        }
+        .composer-shell {
+            padding: 6px 6px 6px 14px;
+            border-radius: 18px;
+        }
+        .composer-input { min-height: 40px; padding: 8px 0; }
+        .composer-send { width: 44px; height: 44px; border-radius: 15px; }
+        .composer-hint { margin-top: 6px; padding-left: 5px; font-size: .72rem; }
+    }
+</style>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+        <a href="@Url.Action("Index", "Messages")" class="small text-decoration-none text-muted">
+            <i class="bi bi-arrow-left me-1"></i>@Localization.L("All conversations")
+        </a>
+        <h4 class="fw-bold mb-0 mt-1 d-flex align-items-center gap-2 flex-wrap">
+            @otherUserName
+            <span class="thread-type thread-type-@conversationType.ToLowerInvariant()">@Localization.L(conversationType)</span>
+        </h4>
+        @if (!string.IsNullOrEmpty(listingTitle))
+        {
+            <div class="small text-muted">@Localization.L("About") &middot; @listingTitle</div>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(relatedOrdersUrl))
+    {
+        <a href="@relatedOrdersUrl" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-bag-check me-1"></i>@Localization.L("Related order")
+        </a>
+    }
+    @if (ViewBag.IsAdmin != null && (bool)ViewBag.IsAdmin)
+    {
+        using (Html.BeginForm("DeleteThread", "Messages", new { id = threadId }, FormMethod.Post,
+            new { onsubmit = "return confirm('" + Localization.L("This permanently deletes this conversation. Continue?") + "');", @class = "d-inline" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash me-1"></i>@Localization.L("Delete conversation")
+            </button>
+        }
+    }
+</div>
+
+<div class="chat-card shadow-sm">
+    <div class="chat-body" id="chatBody">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var message in Model)
+            {
+                bool mine = message.SenderUserId == currentUserId;
+                <div class="chat-row @(mine ? "mine" : "theirs")">
+                    <div class="chat-bubble @(mine ? "mine" : "theirs")">
+                        <div>@message.Body</div>
+                        <div class="chat-meta text-end">@message.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <p class="text-center text-muted small mb-0 py-4">@Localization.L("Say hello and start the conversation.")</p>
+        }
+    </div>
+</div>
+
+<div class="chat-composer">
+    @using (Html.BeginForm("Send", "Messages", FormMethod.Post, new { @class = "chat-composer-form" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.Hidden("threadId", threadId)
+        <div class="composer-shell">
+            <textarea id="chatInput" name="body" class="composer-input" rows="1" maxlength="2000"
+                      placeholder="@Localization.L("Write a message...")" required></textarea>
+            <span class="composer-count" id="chatCount" aria-live="polite"></span>
+            <button type="submit" class="composer-send" aria-label="@Localization.L("Send")">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </div>
+        <div class="composer-hint">@Localization.L("Press Enter to send, Shift+Enter for a new line.")</div>
+    }
+</div>
+
+<script>
+    (function () {
+        var body = document.getElementById('chatBody');
+        if (body) { body.scrollTop = body.scrollHeight; }
+
+        var input = document.getElementById('chatInput');
+        var send = document.querySelector('.composer-send');
+        var count = document.getElementById('chatCount');
+        var form = input ? input.form : null;
+
+        // Size the message card to the space between the page header and the
+        // pinned reply box. The card itself never makes the page scroll; only
+        // the messages inside it scroll. When a very long draft makes the reply
+        // box grow, the card simply gets shorter.
+        function fitConversation() {
+            var card = document.querySelector('.chat-card');
+            var composerEl = document.querySelector('.chat-composer');
+            var chatBody = document.getElementById('chatBody');
+            if (!card || !composerEl || !chatBody) { return; }
+
+            card.style.height = 'auto'; // reset before measuring
+            var available = Math.floor(
+                composerEl.getBoundingClientRect().top -
+                card.getBoundingClientRect().top - 18);
+            var fits = available >= 200;
+
+            card.style.height = Math.max(200, available) + 'px';
+            card.style.display = 'flex';
+            card.style.flexDirection = 'column';
+            chatBody.style.maxHeight = 'none';
+            chatBody.style.flex = '1 1 auto';
+            chatBody.style.minHeight = '0';
+
+            // The card now ends just above the pinned box; no extra page
+            // padding (and therefore no page scrollbar) is needed.
+            document.body.style.paddingBottom = '0px';
+
+            // Lock the page only while the whole conversation fits. On very
+            // short screens the page keeps its normal scrolling fallback.
+            document.documentElement.style.overflowY = fits ? 'hidden' : '';
+            document.body.style.overflowY = fits ? 'hidden' : '';
+
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function sync() {
+            if (!input) { return; }
+
+            // Grow with the text, up to a ceiling, then scroll inside the box.
+            var max = 132;
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, max) + 'px';
+            input.style.overflowY = input.scrollHeight > max ? 'auto' : 'hidden';
+
+            var length = input.value.length;
+            if (count) {
+                count.textContent = length >= 1600 ? length + '/2000' : '';
+                count.classList.toggle('show', length >= 1600);
+                count.classList.toggle('near', length >= 1800 && length < 1950);
+                count.classList.toggle('full', length >= 1950);
+            }
+            if (send) { send.disabled = input.value.trim().length === 0; }
+
+            fitConversation();
+        }
+
+        if (input) {
+            input.addEventListener('input', sync);
+
+            // Enter sends the message, Shift+Enter adds a new line.
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                    e.preventDefault();
+                    if (input.value.trim().length === 0) { return; }
+                    if (form.requestSubmit) { form.requestSubmit(); }
+                    else { form.submit(); }
+                }
+            });
+
+            window.addEventListener('resize', fitConversation);
+            window.addEventListener('load', fitConversation);
+
+            // Start with the send button disabled until something is typed.
+            sync();
+        }
+    })();
+</script>

@@ -1,0 +1,325 @@
+﻿<style>
+    .lang-switcher .lang-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 40px;
+        padding: 0 14px 0 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.28);
+        background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .2px;
+        line-height: 1;
+        backdrop-filter: blur(6px);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.18);
+        transition: background .2s ease, border-color .2s ease, color .2s ease, transform .18s ease, box-shadow .2s ease;
+    }
+    .lang-switcher .lang-btn:hover,
+    .lang-switcher .lang-btn.show {
+        background: linear-gradient(180deg, #ffffff, #eaf6ef);
+        border-color: #ffffff;
+        color: #19352b;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(0,0,0,.28);
+    }
+    .lang-switcher .lang-btn::after { margin-left: 1px; transition: transform .25s ease; }
+    .lang-switcher .lang-btn .bi-translate { font-size: 15px; transition: transform .5s ease; }
+    .lang-switcher .lang-btn:hover .bi-translate,
+    .lang-switcher .lang-btn.show .bi-translate { transform: rotate(360deg); }
+    .lang-switcher .lang-cur { display: inline-flex; align-items: center; gap: 7px; }
+    .lang-switcher .lang-code {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .6px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgba(255,255,255,.18);
+        color: #ffffff;
+        border: 1px solid rgba(255,255,255,.25);
+        transition: background .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .lang-switcher .lang-btn:hover .lang-code,
+    .lang-switcher .lang-btn.show .lang-code { background: rgba(25,53,43,.1); color: #19352b; border-color: rgba(25,53,43,.18); }
+    .lang-switcher .lang-menu {
+        min-width: 232px;
+        padding: 8px;
+        margin-top: 10px;
+        border: 1px solid #e6ece8;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 18px 45px rgba(16,40,31,.22);
+        transform-origin: top right;
+        animation: langPop .18s ease;
+    }
+    @@keyframes langPop {
+        from { opacity: 0; transform: translateY(-8px) scale(.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .lang-switcher .lang-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .8px;
+        color: #8a9a92;
+    }
+    .lang-switcher .lang-title::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, #e6ece8, transparent);
+    }
+    .lang-switcher .lang-item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        color: #243e33;
+        text-decoration: none;
+        transition: background .15s ease, transform .15s ease;
+    }
+    .lang-switcher .lang-item:hover { background: #eef8f2; transform: translateX(2px); }
+    .lang-switcher .lang-item.active { background: #e6f6ec; }
+    .lang-switcher .lang-item.lang-loading { opacity: .55; pointer-events: none; }
+    .lang-switcher .lang-flag {
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 800;
+        color: #ffffff;
+        box-shadow: 0 3px 8px rgba(0,0,0,.18);
+    }
+    .lang-switcher .lang-flag.en { background: linear-gradient(135deg, #1d3f8f, #3b6fd4); }
+    .lang-switcher .lang-flag.my { background: linear-gradient(135deg, #f3c200, #e0972a); }
+    .lang-switcher .lang-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .lang-switcher .lang-name { font-size: 14px; font-weight: 600; }
+    .lang-switcher .lang-sub { font-size: 11px; color: #8a9a92; }
+    .lang-switcher .lang-item.active .lang-check { color: #149b61; }
+    .lang-switcher .lang-check { margin-left: auto; font-size: 16px; visibility: hidden; }
+    .lang-switcher .lang-item.active .lang-check { visibility: visible; }
+    @@media (max-width: 991.98px) {
+        .lang-switcher .lang-btn { height: 38px; }
+    }
+</style>
+@{
+    string langTitle = Localization.IsMy ? "LANGUAGE" : "LANGUAGE";
+}
+<div class="dropdown lang-switcher @(ViewBag.LangSwitcherSm ?? "")">
+    <button class="btn lang-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Language">
+        <i class="bi bi-translate"></i>
+        <span class="lang-cur">
+            <span class="lang-code">@(Localization.IsMy ? "MY" : "EN")</span>
+            <span>@(Localization.IsMy ? "မြန်မာ" : "English")</span>
+        </span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end lang-menu">
+        <li class="lang-title"><i class="bi bi-globe2"></i> Language · ဘာသာစကား</li>
+        <li>
+            <a class="lang-item @(Localization.IsMy ? "" : "active")" data-lang="en" href="@Localization.SwitchUrl("en")">
+                <span class="lang-flag en">EN</span>
+                <span class="lang-text">
+                    <span class="lang-name">English</span>
+                    <span class="lang-sub">English (US)</span>
+                </span>
+                <i class="bi bi-check-circle-fill lang-check"></i>
+            </a>
+        </li>
+        <li>
+            <a class="lang-item @(Localization.IsMy ? "active" : "")" data-lang="my" href="@Localization.SwitchUrl("my")">
+                <span class="lang-flag my">မြန်</span>
+                <span class="lang-text">
+                    <span class="lang-name">မြန်မာ</span>
+                    <span class="lang-sub">Myanmar</span>
+                </span>
+                <i class="bi bi-check-circle-fill lang-check"></i>
+            </a>
+        </li>
+    </ul>
+</div>
+
+<script>
+    (function () {
+        if (window.__nweLangSwitch) return;
+        window.__nweLangSwitch = true;
+
+        var SKIP_TAGS = /^(SCRIPT|STYLE|LINK|META|NOSCRIPT|TEMPLATE)$/i;
+
+        function syncAttr(current, next, name) {
+            var value = next.getAttribute(name);
+            if (value !== null && current.getAttribute(name) !== value) {
+                current.setAttribute(name, value);
+            }
+        }
+
+        function syncText(current, next) {
+            if (current.tagName === "TEXTAREA") return;
+
+            var mine = [];
+            var theirs = [];
+
+            for (var i = 0; i < current.childNodes.length; i++) {
+                var node = current.childNodes[i];
+                if (node.nodeType === 3 && node.nodeValue.trim() !== "") mine.push(node);
+            }
+
+            for (var j = 0; j < next.childNodes.length; j++) {
+                var other = next.childNodes[j];
+                if (other.nodeType === 3 && other.nodeValue.trim() !== "") theirs.push(other);
+            }
+
+            var count = Math.min(mine.length, theirs.length);
+            for (var k = 0; k < count; k++) {
+                if (mine[k].nodeValue !== theirs[k].nodeValue) {
+                    mine[k].nodeValue = theirs[k].nodeValue;
+                }
+            }
+        }
+
+        function syncElement(current, next) {
+            if (SKIP_TAGS.test(current.tagName)) return;
+
+            syncText(current, next);
+            syncAttr(current, next, "placeholder");
+            syncAttr(current, next, "title");
+            syncAttr(current, next, "aria-label");
+            syncAttr(current, next, "alt");
+
+            if (current.tagName === "INPUT") {
+                var type = (current.getAttribute("type") || "").toLowerCase();
+                if (type === "button" || type === "submit" || type === "reset") {
+                    syncAttr(current, next, "value");
+                }
+            }
+
+            var grouped = {};
+            for (var i = 0; i < next.children.length; i++) {
+                var child = next.children[i];
+                if (SKIP_TAGS.test(child.tagName)) continue;
+                if (!grouped[child.tagName]) grouped[child.tagName] = [];
+                grouped[child.tagName].push(child);
+            }
+
+            var seen = {};
+            for (var j = 0; j < current.children.length; j++) {
+                var el = current.children[j];
+                if (SKIP_TAGS.test(el.tagName)) continue;
+
+                var index = seen[el.tagName] || 0;
+                seen[el.tagName] = index + 1;
+
+                var matches = grouped[el.tagName];
+                if (matches && matches[index]) {
+                    syncElement(el, matches[index]);
+                }
+            }
+        }
+
+        function setActive(lang) {
+            var items = document.querySelectorAll(".lang-switcher .lang-item");
+            for (var i = 0; i < items.length; i++) {
+                items[i].classList.toggle("active", items[i].getAttribute("data-lang") === lang);
+            }
+
+            var code = document.querySelector(".lang-switcher .lang-code");
+            if (code) code.textContent = lang === "my" ? "MY" : "EN";
+
+            var label = document.querySelector(".lang-switcher .lang-cur > span:last-child");
+            if (label) label.textContent = lang === "my" ? "မြန်မာ" : "English";
+        }
+
+        function cleanUrl() {
+            try {
+                var url = new URL(window.location.href);
+                url.searchParams.delete("lang");
+                window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+            } catch (e) { }
+        }
+
+        var switchToken = 0;
+
+        function softSwitch(anchor) {
+            var lang = anchor.getAttribute("data-lang");
+            if (!lang) return;
+
+            var token = ++switchToken;
+
+            // Use the live URL (which includes the current search/filter page state)
+            // instead of the link's originally rendered href.
+            var target = anchor.href;
+            try {
+                var live = new URL(window.location.href);
+                live.searchParams.set("lang", lang);
+                target = live.toString();
+            } catch (e) { }
+
+            anchor.classList.add("lang-loading");
+
+            fetch(target, {
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+                .then(function (response) {
+                    if (!response.ok) throw new Error("language");
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (token !== switchToken) return;
+
+                    var doc = new DOMParser().parseFromString(html, "text/html");
+                    if (!doc.body) throw new Error("language");
+
+                    document.documentElement.lang =
+                        doc.documentElement.getAttribute("lang") || lang;
+
+                    if (doc.title && doc.title !== document.title) {
+                        document.title = doc.title;
+                    }
+
+                    var oldMeta = document.querySelector('meta[name="description"]');
+                    var newMeta = doc.querySelector('meta[name="description"]');
+                    if (oldMeta && newMeta) {
+                        oldMeta.setAttribute("content", newMeta.getAttribute("content") || "");
+                    }
+
+                    syncElement(document.body, doc.body);
+                    setActive(lang);
+                    cleanUrl();
+                })
+                .catch(function () {
+                    if (token !== switchToken) return;
+                    window.location.href = target;
+                })
+                .then(function () {
+                    if (token === switchToken) {
+                        anchor.classList.remove("lang-loading");
+                    }
+                });
+        }
+
+        document.addEventListener("click", function (e) {
+            var target = e.target;
+            if (!target || !target.closest) return;
+
+            var anchor = target.closest(".lang-switcher .lang-item");
+            if (!anchor) return;
+
+            e.preventDefault();
+
+            if (anchor.classList.contains("active")) return;
+
+            softSwitch(anchor);
+        });
+    })();
+</script>

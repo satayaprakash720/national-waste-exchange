@@ -1,0 +1,74 @@
+@model IEnumerable<NationalWasteExchange.ViewModels.MessageRecipientItem>
+
+@{
+    ViewBag.Title = Localization.L("New message");
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    }
+    else if (string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+    }
+}
+
+<style>
+    .thread-row {
+        border: 1px solid #e4ece8;
+        border-radius: 12px;
+        background: #ffffff;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .thread-row:hover { border-color: #bcd9ca; box-shadow: 0 4px 14px rgba(20, 52, 39, .06); }
+    .thread-avatar {
+        width: 44px; height: 44px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #e8f7ef; color: #146c43; font-weight: 700; flex: 0 0 auto;
+    }
+    .thread-subject { font-weight: 700; color: #17251f; }
+</style>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <a href="@Url.Action("Index", "Messages")" class="small text-decoration-none text-muted">
+            <i class="bi bi-arrow-left me-1"></i>@Localization.L("All conversations")
+        </a>
+        <h3 class="fw-bold mb-1 mt-1">@Localization.L("New message")</h3>
+        <p class="text-muted mb-0">@Localization.L("Choose a producer, recycler or administrator to start a conversation.")</p>
+    </div>
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var person in Model)
+        {
+            <a href="@Url.Action("Start", "Messages", new { recipientId = person.UserId })"
+               class="thread-row p-3 text-decoration-none d-flex align-items-center gap-3">
+                <span class="thread-avatar">@(string.IsNullOrEmpty(person.Name) ? "?" : person.Name.Substring(0, 1).ToUpperInvariant())</span>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="thread-subject text-truncate">@person.Name</div>
+                    <div class="small text-muted">@Localization.L(person.Role ?? "Member")</div>
+                </div>
+                <span class="btn btn-sm btn-success">
+                    <i class="bi bi-chat-dots me-1"></i>@Localization.L("Message")
+                </span>
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-people d-block mb-2" style="font-size: 28px;"></i>
+            @Localization.L("No other users yet.")
+        </div>
+    </div>
+}

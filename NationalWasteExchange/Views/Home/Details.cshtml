@@ -1,0 +1,200 @@
+﻿@model NationalWasteExchange.ViewModels.WasteListingItem
+
+@functions {
+    private string PerfVirtual(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) { return null; }
+        string clean = path.Split('?')[0];
+        if (clean.StartsWith("http", StringComparison.OrdinalIgnoreCase)) { return null; }
+        if (clean.StartsWith("~/")) { clean = clean.Substring(1); }
+        if (!clean.StartsWith("/")) { clean = "/" + clean; }
+        return clean;
+    }
+
+    private bool PerfExists(string virtualPath)
+    {
+        try { return System.IO.File.Exists(Server.MapPath("~" + virtualPath)); }
+        catch { return false; }
+    }
+
+    private string PerfImage(string path)
+    {
+        string clean = PerfVirtual(path);
+        if (clean == null) { return path; }
+        string ext = System.IO.Path.GetExtension(clean).ToLowerInvariant();
+        if (ext != ".jpg" && ext != ".jpeg" && ext != ".png") { return path; }
+        string stem = clean.Substring(0, clean.Length - ext.Length);
+        if (PerfExists(stem + "-640.webp")) { return stem + "-640.webp"; }
+        if (PerfExists(stem + "-400.webp")) { return stem + "-400.webp"; }
+        if (PerfExists(stem + ".webp")) { return stem + ".webp"; }
+        return path;
+    }
+
+    private string PerfSrcSet(string path)
+    {
+        string clean = PerfVirtual(path);
+        if (clean == null) { return string.Empty; }
+        string ext = System.IO.Path.GetExtension(clean).ToLowerInvariant();
+        if (ext != ".jpg" && ext != ".jpeg" && ext != ".png") { return string.Empty; }
+        string stem = clean.Substring(0, clean.Length - ext.Length);
+        var parts = new System.Collections.Generic.List<string>();
+        if (PerfExists(stem + "-400.webp")) { parts.Add(stem + "-400.webp 400w"); }
+        if (PerfExists(stem + "-480.webp")) { parts.Add(stem + "-480.webp 480w"); }
+        if (PerfExists(stem + "-640.webp")) { parts.Add(stem + "-640.webp 640w"); }
+        if (parts.Count == 0 && PerfExists(stem + ".webp")) { parts.Add(stem + ".webp"); }
+        return string.Join(", ", parts);
+    }
+}
+
+@{
+    ViewBag.Title = Model.Title;
+    ViewBag.MetaTitle = Model.Title + " - " + Localization.L(Model.Category) + " | National Waste Exchange";
+    string detailSeller = !string.IsNullOrWhiteSpace(Model.BusinessName) ? Model.BusinessName : Model.ProducerName;
+    string detailPlace = !string.IsNullOrWhiteSpace(Model.Location) ? Model.Location : "Myanmar";
+    string detailDescription = "Buy " + Model.Title + " (" + Model.Category + ") from " + detailSeller + " in " + detailPlace
+        + ". View quantity, price per " + Model.Unit + " and contact the seller on National Waste Exchange.";
+    if (detailDescription.Length > 158) { detailDescription = detailDescription.Substring(0, 155) + "..."; }
+    ViewBag.MetaDescription = detailDescription;
+
+    string detailImg = !string.IsNullOrEmpty(Model.ImagePath)
+        ? Model.ImagePath
+        : !string.IsNullOrEmpty(Model.ImageUrl)
+            ? Model.ImageUrl
+            : "/Content/images/placeholder.svg";
+    string detailSrc = PerfImage(detailImg);
+    string detailSrcSet = PerfSrcSet(detailImg);
+    string detailSite = System.Configuration.ConfigurationManager.AppSettings["SiteBaseUrl"];
+    if (string.IsNullOrWhiteSpace(detailSite)) { detailSite = Request.Url.GetLeftPart(UriPartial.Authority); }
+    detailSite = detailSite.TrimEnd('/');
+    string detailUrl = detailSite + Request.Url.AbsolutePath;
+    string detailImageUrl = detailSrc.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? detailSrc : detailSite + detailSrc;
+    string detailOgImage = detailImg;
+    if (!detailImg.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+    {
+        string cleanOgPath = PerfVirtual(detailImg);
+        if (cleanOgPath != null) { detailOgImage = detailSite + cleanOgPath; }
+    }
+    ViewBag.OgImage = detailOgImage;
+    ViewBag.OgType = "product";
+}
+
+@section Head {
+    <script type="application/ld+json">
+        {
+          "@@context": "https://schema.org",
+          "@@type": "Product",
+          "name": "@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(Model.Title))",
+          "image": ["@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(detailImageUrl))"],
+          "description": "@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(detailDescription))",
+          "sku": "NWE-@Model.Id",
+          "category": "@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(Model.Category))",
+          "offers": {
+            "@@type": "Offer",
+            "url": "@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(detailUrl))",
+            "priceCurrency": "MMK",
+            "price": "@Model.PricePerUnit.ToString(System.Globalization.CultureInfo.InvariantCulture)",
+            "availability": "https://schema.org/InStock",
+            "seller": {
+              "@@type": "Organization",
+              "name": "@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(detailSeller))"
+            }
+          }
+        }
+    </script>
+}
+
+<div class="container my-4">
+    <div class="card p-4 shadow-sm border-0">
+        <h1 class="visually-hidden">@Model.Title - @Localization.L("Material Details")</h1>
+        <h2 class="h4 text-success fw-bold mb-3">@Localization.L("Item Details Overview")</h2>
+        <hr />
+
+        <div class="row">
+            <!-- ပစ္စည်း ဓာတ်ပုံ -->
+            <div class="col-md-5 mb-3">
+                <img src="@detailSrc" srcset="@detailSrcSet"
+                     sizes="(max-width: 767.98px) 100vw, 40vw"
+                     class="img-fluid rounded shadow-sm"
+                     style="max-height: 250px; object-fit: cover;"
+                     alt="@Model.Title" />
+            </div>
+
+            <!-- ပစ္စည်း အသေးစိတ် အချက်အလက်များ -->
+            <div class="col-md-7">
+                <h2 class="h4 fw-bold">@Model.Title</h2>
+                <p class="text-muted">@Localization.L("Category"): <strong>@Localization.L(Model.Category)</strong></p>
+                <h5 class="text-success fw-bold">MMK @Model.PricePerUnit.ToString("N0") / @Model.Unit</h5>
+                <p><strong>@Localization.L("Quantity"):</strong> @Model.Quantity.ToString("0") @Model.Unit</p>
+
+                <hr />
+
+                <!-- စွန့်ပစ်သူ/ရောင်းသူ၏ အကောင့် အချက်အလက်များ -->
+                  <h5 class="fw-bold text-dark">@Localization.L("Seller / Disposer Profile")</h5>
+                  <ul class="list-unstyled bg-light p-3 rounded">
+                      <li>
+                          <strong>@Localization.L("Company/Name"):</strong>
+                          <a href="@Url.Action("ProducerProfile", "Home", new { id = Model.UserId })"
+                             class="fw-bold text-decoration-none text-success">@Model.ProducerName</a>
+                      </li>
+                      @if (!string.IsNullOrEmpty(Model.ProducerEmail))
+                      {
+                          <li><strong>@Localization.L("Email"):</strong> @Model.ProducerEmail</li>
+                      }
+                      <li><strong>@Localization.L("Location"):</strong> @Model.Location</li>
+                      @if (Model.DistanceKm > 0)
+                      {
+                          <li><strong>@Localization.L("Distance"):</strong> @Model.DistanceKm.ToString("0.0") km @Localization.L("from you")</li>
+                      }
+                  </ul>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-wrap gap-2 mt-4 align-items-center">
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-secondary">@Localization.L("Back to Home")</a>
+                    @{
+                        string role = Session["Role"] != null ? Session["Role"].ToString() : "";
+                        bool canBuy = !string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase)
+                                      && !string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+                                      && !string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase);
+                        bool signedIn = Session["UserId"] != null;
+                    }
+                    @if (!signedIn)
+                    {
+                        <a href="@Url.Action("Contact", "Home")" class="btn btn-outline-success">
+                            <i class="bi bi-headset me-1"></i>@Localization.L("Message Admin")
+                        </a>
+                    }
+                    else if (Model.UserId.ToString() != Session["UserId"].ToString())
+                    {
+                        <a href="@Url.Action("Start", "Messages", new { listingId = Model.Id })" class="btn btn-success">
+                            <i class="bi bi-chat-dots me-1"></i>@Localization.L("Message Seller")
+                        </a>
+                        <a href="@Url.Action("Contact", "Home")" class="btn btn-outline-success">
+                            <i class="bi bi-headset me-1"></i>@Localization.L("Message Admin")
+                        </a>
+                        using (Html.BeginForm("Toggle", "Favorites", FormMethod.Post, new System.Web.Routing.RouteValueDictionary
+                        {
+                            { "class", "m-0" },
+                            { "data-fav-form", "1" },
+                            { "data-fav-style", "text" },
+                            { "data-save-label", Localization.L("Save") },
+                            { "data-saved-label", Localization.L("Saved") }
+                        }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="listingId" value="@Model.Id" />
+                            <input type="hidden" name="returnUrl" value="@Url.Action("Details", "Home", new { id = Model.Id })" />
+                            <button type="submit" class="btn @(Model.IsFavorite ? "btn-success" : "btn-outline-success")">
+                                <i class="bi @(Model.IsFavorite ? "bi-bookmark-fill" : "bi-bookmark") me-1"></i>
+                                <span data-fav-label>@(Model.IsFavorite ? Localization.L("Saved") : Localization.L("Save"))</span>
+                            </button>
+                        }
+                    }
+                    @if (canBuy)
+                    {
+                        <a href="@Url.Action("BuyNow", "Home", new { id = Model.Id })" class="btn btn-success">@Localization.L("Buy Now / Request")</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

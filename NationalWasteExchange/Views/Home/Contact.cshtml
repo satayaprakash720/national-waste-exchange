@@ -1,0 +1,246 @@
+﻿@{
+    ViewBag.Title = Localization.L("Contact Us");
+    ViewBag.MetaTitle = "Contact National Waste Exchange";
+    ViewBag.MetaDescription = "Contact National Waste Exchange for help with buying, selling, listings, payments or your account.";
+    ViewBag.NoIndex = true;
+}
+
+<style>
+    .ct-hero {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        width: 99%;
+        padding: 16px 18px;
+        margin: 0 0 18px 0;
+        height: auto;
+        background: linear-gradient(135deg, #19352b 0%, #214c3a 55%, #286047 100%);
+        color: #fff;
+        box-shadow: 0 15px 40px rgba(25, 53, 43, 0.18);
+    }
+
+    .ct-hero::before,
+    .ct-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(72, 213, 151, 0.14);
+    }
+
+    .ct-hero::before { width: 240px; height: 240px; right: -70px; top: -90px; }
+    .ct-hero::after { width: 150px; height: 150px; left: -60px; bottom: -70px; background: rgba(255, 255, 255, 0.05); }
+
+    .ct-hero-content { position: relative; z-index: 2; width: 99%; max-width: none; padding: 0; margin: 0; }
+    .ct-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #e4fff0; font-size: 13px; font-weight: 700;
+        padding: 4px 10px; border-radius: 50px; margin: 0 0 8px 0;
+        letter-spacing: 1px; text-transform: uppercase;
+    }
+    .ct-hero h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 800; margin: 0 0 6px 0; }
+    .ct-hero h1 .highlight { color: #48d597; }
+    .ct-hero p { color: #dcebe4; font-size: 16px; line-height: 1.7; max-width: none; margin: 0; }
+
+    .ct-card {
+        border: 1px solid #e3ebe6;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 8px 25px rgba(21, 55, 41, 0.07);
+        height: 100%;
+        padding: 26px 26px;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .ct-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(21, 55, 41, 0.12); }
+
+    .ct-icon {
+        width: 48px; height: 48px; border-radius: 14px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #e8f5e9; color: #149b61; font-size: 1.35rem; margin-bottom: 12px;
+    }
+
+    .ct-form .form-control {
+        border-radius: 10px;
+        border-color: #dce7e0;
+        padding: 11px 14px;
+    }
+    .ct-form .form-control:focus {
+        border-color: #19a968;
+        box-shadow: 0 0 0 0.2rem rgba(25, 169, 104, 0.15);
+    }
+    .ct-form .form-label { font-weight: 600; color: #19352b; }
+
+    .quick-chip {
+        display: inline-block;
+        font-size: 12px;
+        color: #4a5a52;
+        background: #f1f8f4;
+        border: 1px solid #dce7e0;
+        border-radius: 50px;
+        padding: 5px 12px;
+        margin: 3px 4px 3px 0;
+    }
+</style>
+
+
+<div class="container mt-2 mb-5">
+
+    <!-- Hero -->
+    <section class="ct-hero">
+        <div class="ct-hero-content">
+             
+            
+                
+            <h1>@Localization.L("We Are Here to Help")</h1>
+            <p>
+                @Localization.L("Whether it is an account issue, a listing question, or an idea for making the exchange better — we read every message and reply personally. Reach out any time.")
+            </p>
+        </div>
+    </section>
+
+    <div class="row g-4">
+
+        <!-- Contact information -->
+        <div class="col-lg-5">
+            <div class="ct-card">
+                <h5 class="fw-bold mb-3" style="color:#19352b;"><i class="bi bi-geo-alt me-2"></i>@Localization.L("Get in touch")</h5>
+
+                <div class="d-flex align-items-start mb-4">
+                    <div class="ct-icon me-3" style="margin-bottom:0;"><i class="bi bi-building"></i></div>
+                    <div>
+                        <div class="fw-semibold" style="color:#19352b;">@Localization.L("Office Address")</div>
+                        <div class="text-muted">@Localization.L("Plot 45, Industrial Zone Road,")<br />@Localization.L("Yangon, Myanmar")</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-start mb-4">
+                    <div class="ct-icon me-3" style="margin-bottom:0;"><i class="bi bi-telephone"></i></div>
+                    <div>
+                        <div class="fw-semibold" style="color:#19352b;">@Localization.L("Phone")</div>
+                        <div class="text-muted">+95 9 123 456 789<br />+95 1 234 567</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-start mb-4">
+                    <div class="ct-icon me-3" style="margin-bottom:0;"><i class="bi bi-envelope"></i></div>
+                    <div>
+                        <div class="fw-semibold" style="color:#19352b;">@Localization.L("Email")</div>
+                        <div class="text-muted">support@nationalwasteexchange.com</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-start mb-4">
+                    <div class="ct-icon me-3" style="margin-bottom:0;"><i class="bi bi-clock"></i></div>
+                    <div>
+                        <div class="fw-semibold" style="color:#19352b;">@Localization.L("Operating Hours")</div>
+                        <div class="text-muted">@Localization.L("Monday – Friday")<br />@Localization.L("9:00 AM – 5:00 PM")</div>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <div class="fw-semibold mb-2" style="color:#19352b;">@Localization.L("Quick topics")</div>
+                <div>
+                    <span class="quick-chip">@Localization.L("Account access")</span>
+                    <span class="quick-chip">@Localization.L("Listing approval")</span>
+                    <span class="quick-chip">@Localization.L("Order") &amp; @Localization.L("payment")</span>
+                    <span class="quick-chip">@Localization.L("Map location")</span>
+                    <span class="quick-chip">@Localization.L("Become a partner")</span>
+                    <span class="quick-chip">@Localization.L("Report a bug")</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message form -->
+        <div class="col-lg-7">
+            <div class="ct-card ct-form">
+                <h5 class="fw-bold mb-1" style="color:#19352b;"><i class="bi bi-send me-2"></i>@Localization.L("Send us a message")</h5>
+                <p class="text-muted mb-4">@Localization.L("Fill in the form and we will get back to you as soon as possible.")</p>
+                <p class="small text-muted mb-4">
+                    <i class="bi bi-info-circle me-1"></i>@Localization.L("Your name and contact are pre-filled from your account — you can edit them before sending.")
+                </p>
+
+                @using (Html.BeginForm("SendMessage", "Home", FormMethod.Post, new { id = "contactForm" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.L("Your Name")</label>
+                        <input type="text" name="Name" class="form-control" value="@(ViewBag.PrefillName ?? "")" placeholder="@Localization.L("Enter your full name")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.L("Email / Phone")</label>
+                        <input type="text" name="Email" class="form-control" value="@(ViewBag.PrefillEmail ?? "")" placeholder="@Localization.L("Enter your contact email or phone")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.L("Subject")</label>
+                        <input type="text" name="Subject" class="form-control" placeholder="@Localization.L("e.g., Account issue, Listing question")" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@Localization.L("Message")</label>
+                        <textarea name="Message" class="form-control" rows="5" placeholder="@Localization.L("Write your message here...")" required></textarea>
+                    </div>
+                    <button type="submit" id="sendBtn" class="btn btn-success w-100 py-2">
+                        <i class="bi bi-send me-1"></i> @Localization.L("Submit Message")
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <p class="text-muted small mb-0">
+            <i class="bi bi-lightning-charge me-1 text-success"></i>
+            @Localization.L("Prefer quick answers")? @Localization.L("Try the") <a href="@Url.Action("About", "Home")" class="text-success">@Localization.L("About page")</a> @Localization.L("or visit") <a href="@Url.Action("Index", "Home")" class="text-success">@Localization.L("the Marketplace")</a>.
+        </p>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var form = document.getElementById("contactForm");
+        if (!form) return;
+
+        var successText = '@System.Web.HttpUtility.JavaScriptStringEncode(Localization.L("Message sent successfully! We will get back to you soon."))';
+        var defaultError = '@System.Web.HttpUtility.JavaScriptStringEncode(Localization.L("Something went wrong. Please try again."))';
+        var currentLang = '@(Localization.IsMy ? "my" : "en")';
+
+        function toastSuccess(message) {
+            if (typeof window.nweToastSuccess === "function") { window.nweToastSuccess(message); }
+        }
+
+        function toastError(message) {
+            if (typeof window.nweToastError === "function") { window.nweToastError(message || defaultError); }
+        }
+
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var btn = document.getElementById("sendBtn");
+            btn.disabled = true;
+            btn.textContent = '@Localization.L("Sending...")';
+            var formData = new FormData(form);
+            var xhr = new XMLHttpRequest();
+            xhr.open("POST", form.action, true);
+            xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    btn.disabled = false;
+                    btn.textContent = '@Localization.L("Submit Message")';
+                    if (xhr.status === 200) {
+                        var resp = JSON.parse(xhr.responseText);
+                        if (resp.success) {
+                            form.reset();
+                            toastSuccess(successText);
+                        } else {
+                            var msg = (currentLang === "my" && resp.messageMy) ? resp.messageMy : (resp.message || defaultError);
+                            toastError(msg);
+                        }
+                    } else {
+                        toastError(defaultError);
+                    }
+                }
+            };
+            xhr.send(formData);
+        });
+    });
+</script>

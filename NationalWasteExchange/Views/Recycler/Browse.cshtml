@@ -1,0 +1,172 @@
+﻿@model NationalWasteExchange.ViewModels.RecyclerBrowseViewModel
+@{
+    ViewBag.Title = Localization.L("Browse Waste");
+    Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+    var sortBy = Model != null && !string.IsNullOrEmpty(Model.SortBy) ? Model.SortBy : "distance";
+}
+
+<style>
+    .rc-card {
+        border: 1px solid #dce7e1;
+        border-radius: 12px;
+    }
+
+    .rc-card .card-img-top {
+        height: 150px;
+        object-fit: cover;
+    }
+
+    .rc-price {
+        color: #0d6efd;
+        font-weight: 700;
+    }
+
+    .match-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: rgba(13, 110, 253, 0.92);
+        color: #ffffff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+
+    .dist-badge {
+        font-size: 0.8rem;
+    }
+</style>
+
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Browse Available Waste")</h3>
+        <p class="text-muted mb-0">@Localization.L("Recommended matches are ranked by proximity, category, quantity and trust.")</p>
+    </div>
+    <a href="@Url.Action("Index", "Recycler")" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> @Localization.L("Dashboard")
+    </a>
+</div>
+
+<!-- Filter / Search Bar -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body">
+        <form method="get" action="@Url.Action("Browse", "Recycler")" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("Search")</label>
+                <input type="text" name="searchQuery" class="form-control"
+                       placeholder='@Localization.L("Title, category, subtype, location")'
+                       value="@(Model != null ? Model.SearchQuery : "")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("Category")</label>
+                <select name="selectedCategory" class="form-select">
+                    @if (Model != null && Model.Categories != null)
+                    {
+                        foreach (var c in Model.Categories)
+                        {
+                            <option value="@c" selected="@(Model.SelectedCategory == c)">@Localization.L(c)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("Sort By")</label>
+                <select name="sortBy" class="form-select">
+                    <option value="distance" selected="@(sortBy == "distance")">@Localization.L("Nearest")</option>
+                    <option value="price" selected="@(sortBy == "price")">@Localization.L("Lowest Price")</option>
+                    <option value="newest" selected="@(sortBy == "newest")">@Localization.L("Newest")</option>
+                    <option value="match" selected="@(sortBy == "match")">@Localization.L("Best Match")</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("Max Distance (km)")</label>
+                <input type="number" name="maxDistanceKm" class="form-control" min="0"
+                       placeholder='@Localization.L("Any")'
+                       value="@(Model != null && Model.MaxDistanceKm.HasValue ? Model.MaxDistanceKm.Value.ToString() : "")" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel me-1"></i> @Localization.L("Filter")
+                </button>
+            </div>
+        </form>
+        @if (Model != null && !Model.HasLocation)
+        {
+            <div class="alert alert-warning small mt-3 mb-0">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                @Localization.L("Your business profile has no saved location, so distance matching is unavailable.")
+                @Localization.L("Add latitude/longitude in Settings to enable proximity ranking.")
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model == null || Model.Items == null || !Model.Items.Any())
+{
+    <div class="text-center py-5 bg-white rounded-3 border">
+        <i class="bi bi-inbox fs-1 text-muted"></i>
+        <p class="mt-2 mb-0 text-muted">@Localization.L("No available waste listings match your criteria.")</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in Model.Items)
+        {
+            var l = item.Listing;
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <div class="card rc-card h-100 shadow-sm position-relative overflow-hidden">
+                    <span class="match-badge"><i class="bi bi-stars me-1"></i>@Localization.L("Match") @item.MatchScore%</span>
+                    @if (!string.IsNullOrEmpty(l.ImageUrl))
+                    {
+                        <img src="@l.ImageUrl" class="card-img-top" alt="@l.Title" onerror="this.style.display='none'" />
+                    }
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="fw-bold mb-1 pe-4">@l.Title</h6>
+                        <div class="mb-2">
+                            <span class="badge bg-secondary">@Localization.L(l.Category ?? "General")</span>
+                            @if (!string.IsNullOrEmpty(l.Subtype))
+                            {
+                                <span class="badge bg-light text-dark border">@l.Subtype</span>
+                            }
+                        </div>
+                        <p class="mb-1 small text-muted">
+                            <i class="bi bi-building me-1"></i>@item.ProducerBusinessName
+                        </p>
+                        <p class="mb-1 small text-muted">
+                            <i class="bi bi-geo-alt me-1"></i>@l.Location
+                            @if (item.DistanceKm != double.PositiveInfinity)
+                            {
+                                <span class="dist-badge text-info fw-semibold"> &mdash; @item.DistanceKm.ToString("N1") km</span>
+                            }
+                        </p>
+                        <p class="mb-1 small text-muted">
+                            <i class="bi bi-box-seam me-1"></i>@l.Quantity.ToString("N0") @l.Unit
+                        </p>
+                        <div class="mt-auto pt-2">
+                            <div class="rc-price fs-5 mb-2">
+                                MMK @l.PricePerUnit.ToString("N0")
+                                <small class="text-muted fs-6 fw-normal">/ @l.Unit</small>
+                            </div>
+                            <form method="post" action="@Url.Action("PlaceRequest", "Recycler")">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="listingId" value="@l.Id" />
+                                <div class="input-group input-group-sm mb-2">
+                                     <span class="input-group-text">@Localization.L("Qty")</span>
+                                     <input type="number" name="requestedQuantity" class="form-control"
+                                            value="1" min="1" step="1" required />
+                                     <span class="input-group-text">@l.Unit</span>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm w-100">
+                                     <i class="bi bi-arrow-left-right me-1"></i> @Localization.L("Request")
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

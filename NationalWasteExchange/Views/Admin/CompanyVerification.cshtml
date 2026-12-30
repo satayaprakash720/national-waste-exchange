@@ -1,0 +1,339 @@
+﻿@model NationalWasteExchange.ViewModels.CompanyVerificationViewModel
+
+@{
+    ViewBag.Title = Localization.L("Company Verification");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    .cv-page {
+        max-width: 1180px;
+    }
+
+    .cv-page .cv-sub {
+        color: var(--ht-muted, #66756d);
+        margin: 0;
+    }
+
+    /* One quiet strip for the four totals. */
+    .cv-summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--ht-surface, #f8fbf9);
+        border: 1px solid var(--ht-line, #e3ebe6);
+        border-radius: var(--ht-radius-md, 18px);
+        box-shadow: var(--ht-shadow-soft, 0 10px 24px rgba(15, 45, 28, .07));
+        overflow: hidden;
+    }
+
+    .cv-stat {
+        display: block;
+        padding: 1rem 1.3rem;
+        border-left: 1px solid var(--ht-line, #e3ebe6);
+        color: inherit;
+        text-decoration: none;
+        transition: background .18s ease;
+    }
+
+    .cv-stat:first-child {
+        border-left: 0;
+    }
+
+    .cv-stat:hover {
+        background: #f1f7f3;
+        color: inherit;
+    }
+
+    .cv-stat .n {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--ht-ink, #143a29);
+    }
+
+    .cv-stat .t {
+        display: block;
+        margin-top: 2px;
+        font-size: .8rem;
+        color: var(--ht-muted, #66756d);
+    }
+
+    /* Search + filters + table share one surface. */
+    .cv-panel {
+        background: var(--ht-surface, #f8fbf9);
+        border: 1px solid var(--ht-line, #e3ebe6);
+        border-radius: var(--ht-radius-md, 18px);
+        box-shadow: var(--ht-shadow-soft, 0 10px 24px rgba(15, 45, 28, .07));
+        overflow: hidden;
+    }
+
+    .cv-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .65rem;
+        padding: 1.1rem 1.25rem;
+    }
+
+    .cv-filters .cv-search {
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+
+    .cv-filters .form-select {
+        flex: 0 1 190px;
+    }
+
+    .cv-filters .btn {
+        padding: .55rem 1.1rem;
+    }
+
+    .cv-count {
+        padding: 0 1.25rem 1rem;
+        font-size: .82rem;
+        color: var(--ht-muted, #66756d);
+    }
+
+    .cv-table {
+        margin-bottom: 0;
+        min-width: 760px;
+    }
+
+    .cv-table > :not(caption) > * > * {
+        padding: .85rem .9rem;
+    }
+
+    .cv-table thead th:first-child,
+    .cv-table tbody td:first-child {
+        padding-left: 1.25rem;
+    }
+
+    .cv-table thead th:last-child,
+    .cv-table tbody td:last-child {
+        padding-right: 1.25rem;
+    }
+
+    .cv-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .cv-name {
+        font-weight: 600;
+        color: var(--ht-ink, #143a29);
+    }
+
+    .cv-sub-name {
+        font-size: .8rem;
+        color: var(--ht-muted, #66756d);
+    }
+
+    /* Status = a dot + plain word, no pills. */
+    .cv-status {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        font-size: .85rem;
+        color: var(--ht-ink, #143a29);
+        white-space: nowrap;
+    }
+
+    .cv-status::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9aa8a0;
+    }
+
+    .cv-status.is-ok::before { background: #19a968; }
+    .cv-status.is-wait::before { background: #c9971f; }
+    .cv-status.is-bad::before { background: #c0564d; }
+
+    .cv-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        white-space: nowrap;
+    }
+
+    .cv-actions .btn {
+        padding: .3rem .65rem;
+        border-radius: 9px;
+        font-size: .8rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+    }
+
+    @@media (max-width: 767.98px) {
+        .cv-summary {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .cv-stat:nth-child(3) {
+            border-left: 0;
+            border-top: 1px solid var(--ht-line, #e3ebe6);
+        }
+
+        .cv-stat:nth-child(4) {
+            border-top: 1px solid var(--ht-line, #e3ebe6);
+        }
+
+        .cv-filters .btn {
+            flex: 1 1 auto;
+        }
+    }
+</style>
+
+<div class="cv-page">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">@Localization.L("Company Verification")</h3>
+        <p class="cv-sub">@Localization.L("Review DICA registration and verification status for producer companies.")</p>
+    </div>
+
+    <div class="cv-summary mb-4">
+        <a class="cv-stat" href="@Url.Action("CompanyVerification", "Admin")">
+            <span class="n">@Model.TotalCompanies</span>
+            <span class="t">@Localization.L("Total Companies")</span>
+        </a>
+        <a class="cv-stat" href="@Url.Action("CompanyVerification", "Admin", new { status = "Pending" })">
+            <span class="n">@Model.PendingCount</span>
+            <span class="t">@Localization.L("Pending Verification")</span>
+        </a>
+        <a class="cv-stat" href="@Url.Action("CompanyVerification", "Admin", new { status = "Verified" })">
+            <span class="n">@Model.VerifiedCount</span>
+            <span class="t">@Localization.L("Verified Companies")</span>
+        </a>
+        <a class="cv-stat" href="@Url.Action("CompanyVerification", "Admin", new { status = "Suspended" })">
+            <span class="n">@Model.SuspendedCount</span>
+            <span class="t">@Localization.L("Suspended Companies")</span>
+        </a>
+    </div>
+
+    <div class="cv-panel">
+        <form method="get" action="@Url.Action("CompanyVerification", "Admin")" class="cv-filters">
+            <input type="text" id="cvSearch" name="q" value="@Model.Query" class="form-control cv-search"
+                   placeholder="@Localization.L("Search company, registration number or contact...")" />
+
+            <select id="cvDica" name="dica" class="form-select" aria-label="@Localization.L("DICA Status")">
+                <option value="All">@Localization.L("All DICA Statuses")</option>
+                <option value="Verified" selected="@(Model.DicaFilter == "Verified")">@Localization.L("Verified")</option>
+                <option value="Submitted" selected="@(Model.DicaFilter == "Submitted")">@Localization.L("Submitted")</option>
+                <option value="Mismatch" selected="@(Model.DicaFilter == "Mismatch")">@Localization.L("Mismatch")</option>
+                <option value="Not Submitted" selected="@(Model.DicaFilter == "Not Submitted")">@Localization.L("Not Submitted")</option>
+            </select>
+
+            <select id="cvStatus" name="status" class="form-select" aria-label="@Localization.L("Verification Status")">
+                <option value="All">@Localization.L("All Verification Statuses")</option>
+                <option value="Pending" selected="@(Model.StatusFilter == "Pending")">@Localization.L("Pending")</option>
+                <option value="Verified" selected="@(Model.StatusFilter == "Verified")">@Localization.L("Verified")</option>
+                <option value="Rejected" selected="@(Model.StatusFilter == "Rejected")">@Localization.L("Rejected")</option>
+                <option value="Suspended" selected="@(Model.StatusFilter == "Suspended")">@Localization.L("Suspended")</option>
+            </select>
+
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-funnel"></i>@Localization.L("Apply")
+            </button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("CompanyVerification", "Admin")">@Localization.L("Clear")</a>
+        </form>
+
+        <div class="cv-count">
+            @Localization.L("Showing") @Model.FilteredCount / @Model.TotalCompanies
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle cv-table">
+                <thead>
+                    <tr>
+                        <th>@Localization.L("Company Name")</th>
+                        <th>@Localization.L("Registration No")</th>
+                        <th>@Localization.L("DICA Status")</th>
+                        <th>@Localization.L("Verification Status")</th>
+                        <th class="text-end">@Localization.L("Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Companies != null && Model.Companies.Count > 0)
+                    {
+                        foreach (var company in Model.Companies)
+                        {
+                            string dicaTone = company.DicaStatus == "Verified" ? "is-ok"
+                                : company.DicaStatus == "Submitted" ? "is-wait"
+                                : company.DicaStatus == "Mismatch" ? "is-bad"
+                                : "";
+
+                            string statusTone = company.VerificationStatus == "Verified" ? "is-ok"
+                                : company.VerificationStatus == "Pending" ? "is-wait"
+                                : company.VerificationStatus == "Rejected" ? "is-bad"
+                                : "";
+
+                            string subtitle = !string.IsNullOrEmpty(company.ContactPerson)
+                                ? company.ContactPerson
+                                : company.Email;
+
+                            <tr>
+                                <td>
+                                    <div class="cv-name">@company.CompanyName</div>
+                                    <div class="cv-sub-name">@subtitle</div>
+                                </td>
+                                <td>@(!string.IsNullOrEmpty(company.RegistrationNumber) ? company.RegistrationNumber : "N/A")</td>
+                                <td>
+                                    <span class="cv-status @dicaTone">@Localization.L(company.DicaStatus)</span>
+                                </td>
+                                <td>
+                                    <span class="cv-status @statusTone">@Localization.L(company.VerificationStatus)</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="cv-actions justify-content-end">
+                                        <a class="btn btn-outline-secondary"
+                                           href="@Url.Action("CompanyVerificationDetails", "Admin", new { id = company.UserId })">
+                                            <i class="bi bi-eye"></i>@Localization.L("View Details")
+                                        </a>
+
+                                        @if (company.VerificationStatus != "Verified" && company.DicaStatus == "Verified")
+                                        {
+                                            using (Html.BeginForm("ApproveCompany", "Admin", FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@company.UserId" />
+                                                <input type="hidden" name="from" value="list" />
+                                                <button type="submit" class="btn btn-success"
+                                                        onclick="return confirm('@Localization.BilingualText("Approve this company?")');">
+                                                    <i class="bi bi-check2"></i>@Localization.L("Approve")
+                                                </button>
+                                            }
+                                        }
+
+                                        @if (company.VerificationStatus == "Verified")
+                                        {
+                                            using (Html.BeginForm("SuspendCompany", "Admin", FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@company.UserId" />
+                                                <input type="hidden" name="from" value="list" />
+                                                <button type="submit" class="btn btn-outline-warning"
+                                                        onclick="return confirm('@Localization.BilingualText("Suspend this company?")');">
+                                                    <i class="bi bi-slash-circle"></i>@Localization.L("Suspend")
+                                                </button>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-buildings d-block fs-3 mb-2"></i>
+                                @Localization.L("No companies found")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

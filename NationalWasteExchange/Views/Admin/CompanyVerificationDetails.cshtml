@@ -1,0 +1,446 @@
+﻿@model NationalWasteExchange.ViewModels.CompanyVerificationDetailsViewModel
+
+@{
+    ViewBag.Title = Localization.L("Company Verification");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var company = Model.Company;
+    string dicaPill = company.DicaStatus == "Verified" ? "pill-verified"
+        : company.DicaStatus == "Submitted" ? "pill-pending"
+        : company.DicaStatus == "Mismatch" ? "pill-rejected"
+        : "pill-neutral";
+
+    string statusPill = company.VerificationStatus == "Verified" ? "pill-verified"
+        : company.VerificationStatus == "Pending" ? "pill-pending"
+        : company.VerificationStatus == "Rejected" ? "pill-rejected"
+        : "pill-neutral";
+
+    bool dicaVerified = company.DicaStatus == "Verified";
+    bool canApprove = company.VerificationStatus != "Verified";
+    bool canReopen = company.VerificationStatus == "Rejected" || company.VerificationStatus == "Suspended";
+}
+
+<style>
+    .cv-detail-card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .cv-detail-card .card-title {
+        font-size: .95rem;
+        font-weight: 700;
+        color: #17251f;
+        margin-bottom: 0;
+    }
+
+    .cv-details dt {
+        color: #8a968f;
+        font-weight: 500;
+        font-size: .82rem;
+    }
+
+    .cv-details dd {
+        color: #17251f;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .cv-details dt,
+    .cv-details dd {
+        padding-top: .45rem;
+        padding-bottom: .45rem;
+        margin-bottom: 0;
+    }
+
+    .cv-details > div + div {
+        border-top: 1px solid #eef2f0;
+    }
+
+    .cv-pill {
+        font-weight: 600;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: .3rem .7rem;
+        background: transparent !important;
+        white-space: nowrap;
+    }
+
+    .pill-verified { color: #146c43; border-color: #b9dcc9; }
+    .pill-pending { color: #8a5a12; border-color: #efdcb8; }
+    .pill-rejected { color: #9d3a34; border-color: #f1c9c6; }
+    .pill-neutral { color: #51605a; border-color: #dbe4df; }
+
+    .cv-history-table {
+        --bs-table-bg: transparent;
+        margin-bottom: 0;
+    }
+
+    .cv-history-table thead th {
+        color: #607069;
+        font-size: .76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+        border-bottom: 1px solid #dce7e1;
+        white-space: nowrap;
+    }
+
+    .cv-history-table tbody td {
+        color: #334155;
+        border-color: #eef2f0;
+        vertical-align: top;
+    }
+
+    @@media (max-width: 767.98px) {
+        .cv-history-table thead {
+            display: none;
+        }
+
+        .cv-history-table,
+        .cv-history-table tbody,
+        .cv-history-table tr,
+        .cv-history-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .cv-history-table tr {
+            margin-bottom: .65rem;
+            padding: .55rem .8rem;
+            border: 1px solid #e7ede9;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .cv-history-table tr:last-child {
+            margin-bottom: 0;
+        }
+
+        .cv-history-table tbody td {
+            padding: .2rem 0;
+            border: 0;
+        }
+
+        .cv-history-table tbody td::before {
+            content: attr(data-label);
+            display: inline-block;
+            min-width: 104px;
+            margin-right: .35rem;
+            color: #8a968f;
+            font-size: .72rem;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+    }
+
+    .cv-action-btn {
+        border-radius: 10px;
+        font-weight: 600;
+    }
+
+    .cv-note {
+        color: #8a968f;
+        font-size: .8rem;
+    }
+</style>
+
+
+
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+        <a href="@Url.Action("CompanyVerification", "Admin")" class="small text-decoration-none" style="color:#1b8354;">
+            <i class="bi bi-arrow-left me-1"></i>@Localization.L("Back to Company Verification")
+        </a>
+        <h3 class="fw-bold mb-1 mt-2">@company.CompanyName</h3>
+        <div class="text-muted small">
+            @company.Role
+            @if (!string.IsNullOrEmpty(company.City) || !string.IsNullOrEmpty(company.Region))
+            {
+                <span>· @(string.Join(", ", new[] { company.City, company.Region }.Where(s => !string.IsNullOrWhiteSpace(s))))</span>
+            }
+        </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge cv-pill @dicaPill"><i class="bi bi-patch-check me-1"></i>@Localization.L("DICA Status"): @Localization.L(company.DicaStatus)</span>
+        <span class="badge cv-pill @statusPill"><i class="bi bi-shield-check me-1"></i>@Localization.L(company.VerificationStatus)</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Company information + history -->
+    <div class="col-xl-8">
+        <div class="content-card cv-detail-card p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="card-title"><i class="bi bi-building me-2" style="color:#1b8354;"></i>@Localization.L("Company Information")</h6>
+                <a class="small text-decoration-none" style="color:#1b8354;" target="_blank"
+                   href="@Url.Action("ProducerProfile", "Home", new { id = company.UserId })">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>@Localization.L("View Public Profile")
+                </a>
+            </div>
+
+            <dl class="cv-details mb-0">
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Business Name")</dt>
+                    <dd class="col-sm-8">@company.CompanyName</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Registration No")</dt>
+                    <dd class="col-sm-8">@(!string.IsNullOrEmpty(company.RegistrationNumber) ? company.RegistrationNumber : "N/A")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Contact Person")</dt>
+                    <dd class="col-sm-8">@(!string.IsNullOrEmpty(company.ContactPerson) ? company.ContactPerson : "N/A")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Email")</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrEmpty(company.Email))
+                        {
+                            <a href="mailto:@company.Email" class="text-decoration-none">@company.Email</a>
+                        }
+                        else
+                        {
+                            <span>N/A</span>
+                        }
+                    </dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Phone")</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrEmpty(company.Phone))
+                        {
+                            <a href="tel:@company.Phone" class="text-decoration-none">@company.Phone</a>
+                        }
+                        else
+                        {
+                            <span>N/A</span>
+                        }
+                    </dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Address")</dt>
+                    <dd class="col-sm-8">@(!string.IsNullOrEmpty(company.Address) ? company.Address : "N/A")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("City")</dt>
+                    <dd class="col-sm-8">@(!string.IsNullOrEmpty(company.City) ? company.City : "N/A")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Region")</dt>
+                    <dd class="col-sm-8">@(!string.IsNullOrEmpty(company.Region) ? company.Region : "N/A")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Member Since")</dt>
+                    <dd class="col-sm-8">@company.CreatedDate.ToString("yyyy-MM-dd")</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Products Listed")</dt>
+                    <dd class="col-sm-8">@company.ListingsCount</dd>
+                </div>
+                <div class="row">
+                    <dt class="col-sm-4">@Localization.L("Orders Placed")</dt>
+                    <dd class="col-sm-8">@company.OrdersCount</dd>
+                </div>
+                @if (!string.IsNullOrEmpty(company.Description))
+                {
+                    <div class="row">
+                        <dt class="col-sm-4">@Localization.L("Description")</dt>
+                        <dd class="col-sm-8">@company.Description</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+
+        <div class="content-card cv-detail-card p-4">
+            <h6 class="card-title mb-3"><i class="bi bi-clock-history me-2" style="color:#1b8354;"></i>@Localization.L("Verification History")</h6>
+
+            @if (Model.History != null && Model.History.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table cv-history-table align-middle">
+                        <thead>
+                            <tr>
+                                <th class="py-2">@Localization.L("Date")</th>
+                                <th class="py-2">@Localization.L("Action")</th>
+                                <th class="py-2">@Localization.L("Status Change")</th>
+                                <th class="py-2">@Localization.L("Performed By")</th>
+                                <th class="py-2">@Localization.L("Notes")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.History)
+                            {
+                                bool changed = !string.IsNullOrEmpty(item.PreviousStatus)
+                                    && !string.Equals(item.PreviousStatus, item.NewStatus, StringComparison.OrdinalIgnoreCase);
+
+                                <tr>
+                                    <td class="py-2 text-nowrap" data-label="@Localization.L("Date")">@item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="py-2 fw-semibold" data-label="@Localization.L("Action")">@Localization.L(item.Action)</td>
+                                    <td class="py-2 text-nowrap" data-label="@Localization.L("Status Change")">
+                                        @if (changed)
+                                        {
+                                            <span>@Localization.L(item.PreviousStatus) → @Localization.L(item.NewStatus)</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="py-2" data-label="@Localization.L("Performed By")">@(!string.IsNullOrEmpty(item.PerformedByName) ? item.PerformedByName : "-")</td>
+                                    <td class="py-2" data-label="@Localization.L("Notes")">@(!string.IsNullOrEmpty(item.Note) ? item.Note : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-clock-history d-block fs-3 mb-2" style="color:#b9c7c0;"></i>
+                    @Localization.L("No verification history yet.")
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Decision panel -->
+    <div class="col-xl-4">
+        <div class="content-card cv-detail-card p-4 mb-4">
+            <h6 class="card-title mb-3"><i class="bi bi-shield-lock me-2" style="color:#1b8354;"></i>@Localization.L("Verification Decision")</h6>
+
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="cv-note">@Localization.L("DICA Status")</span>
+                <span class="badge cv-pill @dicaPill">@Localization.L(company.DicaStatus)</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="cv-note">@Localization.L("DICA Reference")</span>
+                <span class="fw-semibold small text-end">@(!string.IsNullOrEmpty(company.DicaReference) ? company.DicaReference : "—")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="cv-note">@Localization.L("Last Checked")</span>
+                <span class="small text-end">@(company.DicaCheckedAt.HasValue ? company.DicaCheckedAt.Value.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span class="cv-note">@Localization.L("Verified On")</span>
+                <span class="small text-end">@(company.VerifiedAt.HasValue ? company.VerifiedAt.Value.ToString("yyyy-MM-dd HH:mm") : "—")</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-2">
+                <span class="cv-note">@Localization.L("Verified By")</span>
+                <span class="small text-end">@(!string.IsNullOrEmpty(company.VerifiedByName) ? company.VerifiedByName : "—")</span>
+            </div>
+
+            @if (!string.IsNullOrEmpty(company.RejectionReason))
+            {
+                <div class="alert alert-warning py-2 px-3 small mt-3 mb-0">
+                    <strong>@Localization.L(company.VerificationStatus == "Suspended" ? "Suspension reason" : "Rejection Reason"):</strong>
+                    @company.RejectionReason
+                </div>
+            }
+        </div>
+
+        <div class="content-card cv-detail-card p-4">
+            <h6 class="card-title mb-3"><i class="bi bi-gear me-2" style="color:#1b8354;"></i>@Localization.L("Actions")</h6>
+
+            @using (Html.BeginForm("VerifyWithDica", "Admin", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@company.UserId" />
+                <button type="submit" class="btn btn-outline-success w-100 mb-2 cv-action-btn">
+                    <i class="bi bi-patch-check me-1"></i>
+                    @Localization.L(dicaVerified ? "Re-check with DICA" : "Verify with DICA")
+                </button>
+            }
+
+            @using (Html.BeginForm("ApproveCompany", "Admin", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@company.UserId" />
+                <button type="submit" class="btn btn-success w-100 mb-2 cv-action-btn"
+                        disabled="@(!canApprove || !dicaVerified)">
+                    <i class="bi bi-check2-circle me-1"></i>@Localization.L("Approve Company")
+                </button>
+            }
+
+            @if (!dicaVerified)
+            {
+                <div class="cv-note mb-2">@Localization.L("Verify the company with DICA before approving.")</div>
+            }
+
+            <button type="button" class="btn btn-outline-danger w-100 mb-2 cv-action-btn" data-bs-toggle="modal" data-bs-target="#rejectCompanyModal">
+                <i class="bi bi-x-circle me-1"></i>@Localization.L("Reject Company")
+            </button>
+
+            @if (company.VerificationStatus == "Verified")
+            {
+                <button type="button" class="btn btn-outline-secondary w-100 mb-2 cv-action-btn" data-bs-toggle="modal" data-bs-target="#suspendCompanyModal">
+                    <i class="bi bi-slash-circle me-1"></i>@Localization.L("Suspend Company")
+                </button>
+            }
+
+            @if (canReopen)
+            {
+                using (Html.BeginForm("ReopenCompany", "Admin", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@company.UserId" />
+                    <button type="submit" class="btn btn-outline-primary w-100 cv-action-btn">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>@Localization.L("Reopen Verification")
+                    </button>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Reject modal -->
+<div class="modal fade" id="rejectCompanyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">@Localization.L("Reject Company")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+            </div>
+            @using (Html.BeginForm("RejectCompany", "Admin", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@company.UserId" />
+                <div class="modal-body">
+                    <p class="text-muted small">@Localization.L("Rejection reason")</p>
+                    <textarea name="reason" class="form-control" rows="3" required
+                              placeholder="@Localization.L("State why this company could not be verified.")"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">@Localization.L("Cancel")</button>
+                    <button type="submit" class="btn btn-danger btn-sm">@Localization.L("Reject Company")</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Suspend modal -->
+<div class="modal fade" id="suspendCompanyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">@Localization.L("Suspend Company")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+            </div>
+            @using (Html.BeginForm("SuspendCompany", "Admin", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@company.UserId" />
+                <div class="modal-body">
+                    <p class="text-muted small">@Localization.L("Suspension reason (optional)")</p>
+                    <textarea name="reason" class="form-control" rows="3"
+                              placeholder="@Localization.L("Add a note for the verification history.")"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">@Localization.L("Cancel")</button>
+                    <button type="submit" class="btn btn-warning btn-sm">@Localization.L("Suspend Company")</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

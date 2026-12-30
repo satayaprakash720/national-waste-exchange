@@ -1,0 +1,205 @@
+/* ==========================================================================
+   Compact desktop scale (100% zoom)
+
+   Makes the desktop site render ~10% smaller at 100% browser zoom, matching
+   the previous 90%-zoom appearance, without CSS zoom or transform scaling.
+   Rem-based Bootstrap sizing follows the root font-size; the px-based theme
+   chrome (navigation, sidebars, hero) is scaled explicitly below.
+   Applies from 1200px up so tablets and phones keep their readable sizing.
+   ========================================================================== */
+
+@media (min-width: 1200px) {
+  html { font-size: 13.5px; }
+
+  :root {
+    --sidebar-w: 207px;
+    --sidebar-w-lg: 234px;
+  }
+
+  /* ---------------- Public header ---------------- */
+  .navbar-custom.navbar-expand-lg {
+    min-height: 52px;
+  }
+
+  .navbar-custom.navbar-expand-lg > .container-fluid {
+    min-height: 52px;
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-brand {
+    font-size: 18px;
+  }
+
+  .navbar-custom.navbar-expand-lg .brand-logo {
+    width: 29px;
+    height: 29px;
+  }
+
+  .navbar-custom.navbar-expand-lg .navbar-nav .nav-link {
+    padding: 6px 12px !important;
+    font-size: .93rem;
+  }
+
+  .navbar-custom.navbar-expand-lg .btn-outline-light,
+  .navbar-custom.navbar-expand-lg .btn-success {
+    height: 34px;
+    padding-left: 12.6px;
+    padding-right: 12.6px;
+    font-size: 12.6px;
+  }
+
+  .navbar-custom.navbar-expand-lg .lang-switcher .lang-btn {
+    height: 36px;
+    padding: 0 11.7px;
+    font-size: 11.7px;
+  }
+
+  .navbar-custom.navbar-expand-lg .lang-switcher .lang-btn .bi-translate {
+    font-size: 13.5px;
+  }
+
+  .navbar-custom.navbar-expand-lg .avatar-circle {
+    width: 34px;
+    height: 34px;
+    font-size: 12.6px;
+  }
+
+  /* ---------------- Dashboard chrome ---------------- */
+  .top-navbar {
+    height: 54px;
+    padding: 9px 22px;
+  }
+
+  .top-navbar .brand-logo,
+  .navbar-custom:not(.navbar-expand-lg) .brand-logo {
+    width: 29px;
+    height: 29px;
+  }
+
+  .app-body-container {
+    min-height: calc(100vh - 54px);
+  }
+
+  .app-body-container > .sidebar {
+    top: 54px;
+    height: calc(100vh - 54px);
+    min-height: calc(100vh - 54px);
+  }
+
+  .navbar-custom:not(.navbar-expand-lg) {
+    padding: .675rem 1.8rem;
+  }
+
+  .sidebar-nav {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  body .sidebar-nav .nav-link {
+    padding: 10px 13px;
+  }
+
+  body .sidebar-nav .nav-link i {
+    width: 20px;
+  }
+
+  /* ---------------- Home hero ---------------- */
+  html body .home-page .nwe-hero {
+    min-height: 423px;
+    margin: 16px auto 41px;
+  }
+
+  html body .home-page .nwe-hero-content {
+    max-width: 630px;
+    padding: 58px 50px;
+  }
+
+  html body .home-page .hero-badge {
+    padding: 7px 13.5px;
+    margin-bottom: 16px;
+    font-size: 11.7px;
+  }
+
+  /* The page template caps the hero heading at 42px inline; 90% of that. */
+  html body .home-page .hero-title {
+    font-size: clamp(21.6px, 2.7vw, 37.8px) !important;
+    margin-bottom: 16px;
+    letter-spacing: -1.35px;
+  }
+
+  html body .home-page .hero-description {
+    max-width: 558px;
+    margin-bottom: 25px;
+    font-size: 15.3px;
+  }
+
+  html body .home-page .hero-buttons {
+    gap: 10.8px;
+  }
+
+  html body .home-page .hero-btn-primary,
+  html body .home-page .hero-btn-secondary {
+    min-height: 43px;
+    padding: 0 21.6px;
+  }
+
+  html body .home-page .hero-btn-primary .btn-arrow {
+    width: 23px;
+    height: 23px;
+  }
+
+  html body .home-page .hero-floating-circle {
+    width: 99px;
+    height: 99px;
+  }
+
+  html body .home-page .hero-floating-circle.second {
+    width: 58.5px;
+    height: 58.5px;
+  }
+
+  /* ---------------- Home search + listing cards ---------------- */
+  html body .home-page .marketplace-search {
+    padding: 27px !important;
+    margin-bottom: 40px;
+  }
+
+  html body .home-page .search-heading {
+    margin-bottom: 16px;
+  }
+
+  html body .home-page .search-heading h4 {
+    font-size: 18px;
+  }
+
+  html body .home-page #searchInput,
+  html body .home-page #categorySelect,
+  html body .home-page .marketplace-search .input-group-text,
+  html body .home-page .search-input-wrapper .form-control {
+    height: 43px !important;
+    min-height: 43px !important;
+  }
+
+  html body .home-page .listing-card > .position-relative {
+    height: 176px !important;
+  }
+
+  /* ---------------- About strip ---------------- */
+  html body .home-page .about-section {
+    padding: 24px 29px;
+    margin-top: 27px;
+    margin-bottom: 11px;
+    border-radius: 18px;
+  }
+
+  html body .home-page .about-section h2 {
+    font-size: 27px;
+  }
+
+  html body .home-page .about-section p {
+    font-size: 13.5px;
+  }
+
+  html body .home-page .about-label {
+    font-size: 10.8px;
+  }
+}

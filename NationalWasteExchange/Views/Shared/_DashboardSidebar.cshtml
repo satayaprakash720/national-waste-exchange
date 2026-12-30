@@ -1,0 +1,239 @@
+@{
+    var controllerObj = ViewContext.RouteData.Values["controller"];
+    var actionObj = ViewContext.RouteData.Values["action"];
+    var currentController = controllerObj != null ? controllerObj.ToString() : string.Empty;
+    var currentAction = actionObj != null ? actionObj.ToString() : string.Empty;
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    var isAdmin = string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isProducer = string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase);
+    var isRecycler = string.Equals(role, "Recycler", StringComparison.OrdinalIgnoreCase);
+    // Settings is a shared page; send each role through its own entry point so
+    // a recycler never gets a producer-area URL in the first place.
+    var settingsHref = isAdmin
+        ? Url.Action("Settings", "Admin")
+        : (isRecycler ? Url.Action("Settings", "Account") : Url.Action("Settings", "WasteProducer"));
+    var isSettingsPage = currentAction.Equals("Settings", StringComparison.OrdinalIgnoreCase) &&
+        (currentController.Equals("Account", StringComparison.OrdinalIgnoreCase)
+         || currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase)
+         || currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+}
+<aside class="sidebar">
+    <ul class="sidebar-nav">
+        @if (isAdmin)
+        {
+            <!-- Admin Dashboard -->
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && (currentAction.Equals("Dashboard", StringComparison.OrdinalIgnoreCase) || currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase)) ? "active" : "")"
+                   href="@Url.Action("Dashboard", "Admin")">
+                    <i class="bi bi-house-door"></i>
+                    <span>@Localization.L("Dashboard")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Users", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Users", "Admin")"
+                   data-notif="users">
+                    <i class="bi bi-people"></i>
+                    <span>@Localization.L("Users & Roles")</span>
+                </a>
+            </li>
+            @* Company Verification hidden for now per request. The page and controller
+               code are kept intact; remove this comment to show the link again.
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && (currentAction.Equals("CompanyVerification", StringComparison.OrdinalIgnoreCase) || currentAction.Equals("CompanyVerificationDetails", StringComparison.OrdinalIgnoreCase)) ? "active" : "")"
+                   href="@Url.Action("CompanyVerification", "Admin")">
+                    <i class="bi bi-patch-check"></i>
+                    <span>@Localization.L("Company Verification")</span>
+                </a>
+            </li>
+            *@
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("ListingApprovals", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("ListingApprovals", "Admin")"
+                   data-notif="listings">
+                    <i class="bi bi-box-seam"></i>
+                    <span>@Localization.L("Listing Approvals")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("ManageRequests", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("ManageRequests", "Admin")"
+                   data-notif="escrow">
+                    <i class="bi bi-receipt"></i>
+                    <span>@Localization.L("Transactions")</span>
+                </a>
+            </li>
+            @* Platform Reports removed from the admin dashboard sidebar per request.
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && (currentAction.Equals("Reports", StringComparison.OrdinalIgnoreCase) || currentAction.Equals("ExportReports", StringComparison.OrdinalIgnoreCase)) ? "active" : "")"
+                   href="@Url.Action("Reports", "Admin")">
+                    <i class="bi bi-bar-chart-line"></i>
+                    <span>@Localization.L("Reports")</span>
+                </a>
+            </li>
+            *@
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Admin", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("ContactMessages", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("ContactMessages", "Admin")"
+                   data-notif="messages">
+                    <i class="bi bi-envelope"></i>
+                    <span>@Localization.L("Contact Messages")</span>
+                </a>
+            </li>
+            <!-- Admin is kept inside the portal; no public home link -->
+        }
+        else if (isProducer)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Index", "WasteProducer")">
+                    <i class="bi bi-house"></i>
+                    <span>@Localization.L("Dashboard")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("CreatePickup", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("CreatePickup", "WasteProducer")">
+                    <i class="bi bi-plus-square-fill"></i>
+                    <span>@Localization.L("Add Product")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("ManageListings", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("ManageListings", "WasteProducer")"
+                   data-notif="listings">
+                    <i class="bi bi-box-seam-fill"></i>
+                    <span>@Localization.L("Manage Product")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("BusinessProfile", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("BusinessProfile", "WasteProducer")">
+                    <i class="bi bi-building"></i>
+                    <span>@Localization.L("Business Profile")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("PaymentSettings", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("PaymentSettings", "WasteProducer")">
+                    <i class="bi bi-credit-card-2-front"></i>
+                    <span>@Localization.L("Payment Methods")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Orders", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Orders", "WasteProducer")"
+                   data-notif="producerorders">
+                    <i class="bi bi-bag-check"></i>
+                    <span>@Localization.L("Orders")</span>
+                </a>
+            </li>
+            @* Reports removed from the producer dashboard sidebar per request.
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("WasteProducer", StringComparison.OrdinalIgnoreCase) && (currentAction.Equals("Reports", StringComparison.OrdinalIgnoreCase) || currentAction.Equals("ExportReports", StringComparison.OrdinalIgnoreCase)) ? "active" : "")"
+                   href="@Url.Action("Reports", "WasteProducer")">
+                    <i class="bi bi-bar-chart-line"></i>
+                    <span>@Localization.L("Reports")</span>
+                </a>
+            </li>
+            *@
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Inbox", "Messages")"
+                   data-notif="messages">
+                    <i class="bi bi-chat-dots"></i>
+                    <span>@Localization.L("Messages")</span>
+                </a>
+            </li>
+            @* Saved Materials removed from the producer dashboard sidebar per request.
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Favorites", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Index", "Favorites")">
+                    <i class="bi bi-bookmark-heart"></i>
+                    <span>@Localization.L("Saved Materials")</span>
+                </a>
+            </li>
+            *@
+            <li class="nav-item">
+                <a class="nav-link" href="@Url.Action("Index", "Home", new { browse = true })">
+                    <i class="bi bi-search"></i>
+                    <span>@Localization.L("Browse Marketplace")</span>
+                </a>
+            </li>
+        }
+        else if (isRecycler)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Recycler", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Index", "Recycler")">
+                    <i class="bi bi-house"></i>
+                    <span>@Localization.L("Dashboard")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Index", "Home", new { browse = true })">
+                    <i class="bi bi-search"></i>
+                    <span>@Localization.L("Browse Waste")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Home", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("Map", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Map", "Home")">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span>@Localization.L("Nearby Producers")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Recycler", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("BusinessProfile", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("BusinessProfile", "Recycler")">
+                    <i class="bi bi-building"></i>
+                    <span>@Localization.L("Business Profile")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Recycler", StringComparison.OrdinalIgnoreCase) && currentAction.Equals("MyOrders", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("MyOrders", "Recycler")"
+                   data-notif="myrequests">
+                    <i class="bi bi-bag-check"></i>
+                    <span>@Localization.L("My Orders")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Favorites", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Index", "Favorites")">
+                    <i class="bi bi-bookmark-heart"></i>
+                    <span>@Localization.L("Saved Materials")</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(currentController.Equals("Messages", StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                   href="@Url.Action("Inbox", "Messages")"
+                   data-notif="messages">
+                    <i class="bi bi-chat-dots"></i>
+                    <span>@Localization.L("Messages")</span>
+                </a>
+            </li>
+        }
+        else
+        {
+            <!-- Generic fallback when role not set -->
+            <li class="nav-item">
+                <a class="nav-link active" href="@Url.Action("Index", "Home")">
+                    <i class="bi bi-house"></i>
+                    <span>@Localization.L("Home")</span>
+                </a>
+            </li>
+        }
+
+        <!-- Settings (shared across all roles) -->
+        <li class="nav-item settings-item">
+            <a class="nav-link @(isSettingsPage ? "active" : "")"
+               href="@settingsHref">
+                <i class="bi bi-sliders2"></i>
+                <span>@Localization.L("Settings")</span>
+            </a>
+        </li>
+    </ul>
+</aside>

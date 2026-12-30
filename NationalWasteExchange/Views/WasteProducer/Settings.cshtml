@@ -1,0 +1,135 @@
+﻿@model NationalWasteExchange.Models.SettingsViewModel
+
+@{
+    var currentRole = Session["Role"] != null ? Session["Role"].ToString() : "";
+    Layout = string.Equals(currentRole, "Recycler", StringComparison.OrdinalIgnoreCase)
+        ? "~/Views/Shared/_RecyclerLayout.cshtml"
+        : "~/Views/Shared/_WasteProducerLayout.cshtml";
+    ViewBag.Title = Localization.L("Account Settings");
+}
+
+<style>
+    :root {
+        --dash-card-bg: #ffffff;
+        --dash-border: #dce7e1;
+        --dash-text-dark: #17251f;
+        --dash-text-muted: #607069;
+        --dash-header-bg: #2d3e36;
+    }
+
+    .card-custom-dash {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border) !important;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .card-header-dash {
+        background-color: var(--dash-header-bg);
+        color: #ffffff;
+    }
+</style>
+
+<!-- Header Section -->
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h2 class="fw-bold mb-1" style="color: var(--dash-text-dark);">
+            @Localization.L("Account Settings")
+        </h2>
+        <p class="mb-0" style="color: var(--dash-text-muted);">
+            @Localization.L("Manage your personal details, company profile, and account security").
+        </p>
+    </div>
+</div>
+
+<!-- Update Profile Card -->
+<div class="card card-custom-dash shadow-sm mb-4">
+    <div class="card-header card-header-dash py-3 px-4">
+        <h5 class="card-title mb-0 fw-bold fs-6">
+            <i class="bi bi-person-gear me-2"></i>@Localization.L("Update Profile")
+        </h5>
+    </div>
+    <div class="card-body p-4">
+        @using (Html.BeginForm("UpdateProfile", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <!-- Hidden Fields to persist locked model data -->
+            @Html.HiddenFor(m => m.Email)
+            @Html.HiddenFor(m => m.PhoneNumber)
+
+            <!-- Email 
+            <div class="mb-3">
+                @Html.LabelFor(m => m.Email, "Email", new { @class = "form-label fw-semibold" })
+                @Html.TextBoxFor(m => m.Email, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
+            </div>
+                -->
+            <!-- Email (Locked) -->
+            <div class="mb-3">
+                @Html.LabelFor(m => m.Email, Localization.L("Email Address"), new { @class = "form-label fw-semibold" })
+                <div class="input-group">
+                    @Html.TextBoxFor(m => m.Email, new { @class = "form-control bg-light", @readonly = "readonly" })
+                    <span class="input-group-text bg-light border-start-0"><i class="bi bi-lock-fill text-secondary"></i></span>
+                </div>
+                <small class="text-muted">@Localization.L("Email address cannot be changed").</small>
+            </div>
+
+            <!-- Phone Number (Locked) -->
+            <div class="mb-3">
+                @Html.LabelFor(m => m.PhoneNumber, Localization.L("Phone Number"), new { @class = "form-label fw-semibold" })
+                <div class="input-group">
+                    @Html.TextBoxFor(m => m.PhoneNumber, new { @class = "form-control bg-light", @readonly = "readonly" })
+                    <span class="input-group-text bg-light border-start-0"><i class="bi bi-lock-fill text-secondary"></i></span>
+                </div>
+                <small class="text-muted">@Localization.L("Phone number cannot be changed").</small>
+            </div>
+
+            <button type="submit" class="btn btn-success px-4 fw-semibold shadow-sm">
+                <i class="bi bi-floppy me-1"></i> @Localization.L("Save Profile")
+            </button>
+        }
+    </div>
+</div>
+
+<!-- Change Password Card -->
+<div class="card card-custom-dash shadow-sm mb-4">
+    <div class="card-header card-header-dash py-3 px-4">
+        <h5 class="card-title mb-0 fw-bold fs-6">
+            <i class="bi bi-shield-lock me-2"></i>@Localization.L("Change Password")
+        </h5>
+    </div>
+    <div class="card-body p-4">
+        @using (Html.BeginForm("ChangePassword", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <!-- Hidden Fields to persist profile model data during password submit -->
+            @Html.HiddenFor(m => m.Email)
+            @Html.HiddenFor(m => m.Email)
+            @Html.HiddenFor(m => m.PhoneNumber)
+
+            <div class="mb-3">
+                @Html.LabelFor(m => m.CurrentPassword, Localization.L("Current Password"), new { @class = "form-label fw-semibold" })
+                @Html.PasswordFor(m => m.CurrentPassword, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.CurrentPassword, "", new { @class = "text-danger small" })
+            </div>
+
+            <div class="mb-3">
+                @Html.LabelFor(m => m.NewPassword, Localization.L("New Password"), new { @class = "form-label fw-semibold" })
+                @Html.PasswordFor(m => m.NewPassword, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.NewPassword, "", new { @class = "text-danger small" })
+            </div>
+
+            <div class="mb-4">
+                @Html.LabelFor(m => m.ConfirmPassword, Localization.L("Confirm Password"), new { @class = "form-label fw-semibold" })
+                @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.ConfirmPassword, "", new { @class = "text-danger small" })
+            </div>
+
+            <button type="submit" class="btn btn-warning px-4 fw-semibold text-dark shadow-sm">
+                <i class="bi bi-key me-1"></i> @Localization.L("Update Password")
+            </button>
+        }
+    </div>
+</div>

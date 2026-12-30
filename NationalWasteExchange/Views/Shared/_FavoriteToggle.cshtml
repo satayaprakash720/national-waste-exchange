@@ -1,0 +1,210 @@
+@*
+    Save / remove a material without reloading the page.
+
+    Any form marked with data-fav-form="1" is posted with fetch(); the server
+    answers with JSON, the bookmark button flips in place and a small toast
+    confirms the action. Scroll position and page state are untouched.
+
+    If JavaScript is off (or fetch is unavailable) the form submits normally
+    and the existing redirect flow still works.
+*@
+<style>
+    #favToastHost {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 2147483000;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        pointer-events: none;
+    }
+
+    .fav-toast {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 230px;
+        max-width: 360px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: #ffffff;
+        color: #16372a;
+        font-size: .92rem;
+        font-weight: 600;
+        line-height: 1.35;
+        border-left: 5px solid #19a968;
+        box-shadow: 0 16px 40px rgba(12, 42, 30, .24);
+        opacity: 0;
+        transform: translateY(14px) scale(.98);
+        transition: opacity .25s ease, transform .25s ease;
+    }
+
+    .fav-toast.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    .fav-toast i {
+        font-size: 1.15rem;
+        flex: 0 0 auto;
+    }
+
+    .fav-toast-saved i { color: #19a968; }
+
+    .fav-toast-removed { border-left-color: #e2a03f; }
+    .fav-toast-removed i { color: #e2a03f; }
+
+    html[lang="my"] .fav-toast { line-height: 1.75; }
+
+    .fav-toast .bilingual-popup {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    @@media (max-width: 420px) {
+        #favToastHost {
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            align-items: stretch;
+        }
+        .fav-toast { max-width: none; }
+    }
+</style>
+
+<script>
+    (function () {
+        "use strict";
+
+        var isMy = @(Localization.IsMy ? "true" : "false");
+
+        if (!window.fetch || !window.FormData || !window.Promise) {
+            return; // graceful fallback: normal form posts still work
+        }
+
+        function showFavoriteToast(message, messageMy, saved) {
+            if (!message) return;
+
+            var useMy = isMy && messageMy && messageMy !== message;
+            var toastText = useMy ? messageMy : message;
+
+            /* One shared notification stack for the whole app. */
+            if (typeof window.nweToast === "function") {
+                window.nweToast(saved ? "success" : "info", toastText, 2800);
+                return;
+            }
+
+            var host = document.getElementById("favToastHost");
+            if (!host) {
+                host = document.createElement("div");
+                host.id = "favToastHost";
+                host.setAttribute("role", "status");
+                host.setAttribute("aria-live", "polite");
+                document.body.appendChild(host);
+            }
+
+            var toast = document.createElement("div");
+            toast.className = "fav-toast " + (saved ? "fav-toast-saved" : "fav-toast-removed");
+
+            var icon = document.createElement("i");
+            icon.className = "bi " + (saved ? "bi-check-circle-fill" : "bi-dash-circle");
+            icon.setAttribute("aria-hidden", "true");
+
+            var text = document.createElement("span");
+            text.className = "bilingual-popup";
+
+            var messageSpan = document.createElement("span");
+            messageSpan.className = useMy ? "bilingual-popup-my" : "bilingual-popup-en";
+            if (useMy) {
+                messageSpan.setAttribute("lang", "my");
+            }
+            messageSpan.textContent = toastText;
+            text.appendChild(messageSpan);
+
+            toast.appendChild(icon);
+            toast.appendChild(text);
+            host.appendChild(toast);
+
+            window.requestAnimationFrame(function () {
+                toast.classList.add("show");
+            });
+
+            window.setTimeout(function () {
+                toast.classList.remove("show");
+                window.setTimeout(function () {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 2600);
+        }
+
+        function applySavedState(form, button, saved) {
+            var icon = button.querySelector("i");
+            var saveLabel = form.getAttribute("data-save-label") || "";
+            var savedLabel = form.getAttribute("data-saved-label") || "";
+
+            if ((form.getAttribute("data-fav-style") || "icon") === "text") {
+                button.classList.toggle("btn-success", saved);
+                button.classList.toggle("btn-outline-success", !saved);
+
+                var label = button.querySelector("[data-fav-label]");
+                if (label) label.textContent = saved ? savedLabel : saveLabel;
+            } else {
+                button.classList.toggle("btn-success", saved);
+                button.classList.toggle("btn-light", !saved);
+                button.setAttribute("title", saved ? savedLabel : saveLabel);
+            }
+
+            if (icon) {
+                icon.classList.toggle("bi-bookmark-fill", saved);
+                icon.classList.toggle("bi-bookmark", !saved);
+            }
+        }
+
+        document.addEventListener("submit", function (event) {
+            var form = event.target;
+            if (!form || !form.getAttribute || !form.getAttribute("data-fav-form")) return;
+
+            var button = form.querySelector('button[type="submit"]');
+            if (!button || button.disabled) {
+                if (button) event.preventDefault();
+                return;
+            }
+
+            // Stop the POST-and-reload; keep the visitor exactly where they are.
+            event.preventDefault();
+            button.disabled = true;
+
+            var payload = new FormData(form);
+
+            window.fetch(form.getAttribute("action") || window.location.href, {
+                method: "POST",
+                body: payload,
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            }).then(function (response) {
+                return response.json();
+            }).then(function (data) {
+                button.disabled = false;
+
+                if (!data || !data.ok) {
+                    showFavoriteToast(
+                        data && data.message ? data.message : "",
+                        data && data.messageMy ? data.messageMy : "",
+                        false);
+                    return;
+                }
+
+                applySavedState(form, button, !!data.saved);
+                showFavoriteToast(data.message, data.messageMy, !!data.saved);
+            }).catch(function () {
+                button.disabled = false;
+                // Network hiccup: let the browser do the classic submit so the
+                // action is never silently lost.
+                form.submit();
+            });
+        }, false);
+    })();
+</script>

@@ -1,0 +1,327 @@
+﻿@model IEnumerable<NationalWasteExchange.Models.ContactMessage>
+
+@{
+    ViewBag.Title = Localization.L("Contact Messages");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var unreadCount = Model != null ? Model.Count(m => !m.IsRead) : 0;
+    var conversations = ViewBag.ContactConversations as Dictionary<int, List<NationalWasteExchange.Models.Message>>;
+    int adminId = ViewBag.AdminUserId != null ? (int)ViewBag.AdminUserId : 0;
+}
+
+<style>
+    .cm-list { max-height: 68vh; overflow-y: auto; }
+    .cm-item {
+        display: flex; gap: .75rem; width: 100%; text-align: left;
+        padding: .85rem 1rem; border: 0; border-bottom: 1px solid #eef2f0;
+        background: transparent; transition: background .15s ease;
+    }
+    .cm-item:hover { background: #f7faf8; }
+    .cm-item.active { background: #eefaf3; box-shadow: inset 3px 0 0 #19a968; }
+    .cm-item:last-child { border-bottom: 0; }
+    .cm-dot { width: 8px; height: 8px; border-radius: 50%; background: #19a968; margin-top: 7px; flex: 0 0 8px; }
+    .cm-dot.read { background: transparent; }
+    .cm-name { font-weight: 600; font-size: .9rem; color: #19352b; }
+    .cm-time { font-size: .72rem; color: #8a9a93; }
+    .cm-subject { font-size: .84rem; color: #31443c; }
+    .cm-preview { font-size: .78rem; color: #8a9a93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cm-detail { display: flex; flex-direction: column; overflow: visible; }
+    .cm-detail-head { flex: 0 0 auto; padding: 1.1rem 1.5rem .9rem; background: #fff; border-bottom: 1px solid #eef2f0; }
+    .cm-detail-body { flex: 0 1 auto; min-height: 0; max-height: 58vh; overflow-y: auto; padding: 1rem 1.5rem; background: #fbfdfc; }
+    .cm-detail-foot { flex: 0 0 auto; padding: 1rem 1.5rem; background: #fff; border-top: 1px solid #eef2f0; }
+    .chat-row { display: flex; margin-bottom: .45rem; }
+    .chat-row.mine { justify-content: flex-end; }
+    .chat-bubble { max-width: 78%; padding: .18rem .6rem; border-radius: 10px; font-size: .88rem; line-height: 1.2; word-wrap: break-word; white-space: pre-line; }
+    .chat-bubble.mine { background: #19a968; color: #fff; border-bottom-right-radius: 4px; }
+    .chat-bubble.theirs { background: #eef2f0; color: #1f2d27; border-bottom-left-radius: 4px; }
+    .chat-meta { font-size: .55rem; opacity: .7; margin-top: 0; line-height: 1; }
+    .cm-label { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: #7d8f87; margin-bottom: .15rem; white-space: normal; }
+    .cm-empty { padding: 4rem 1.5rem; text-align: center; color: #8a9a93; }
+    .cm-empty i { font-size: 2rem; display: block; margin-bottom: .5rem; }
+    @@media (max-width: 991.98px) {
+        .cm-list { max-height: 46vh; }
+        .cm-detail-body { max-height: 60vh; }
+    }
+
+    /* Pin the open conversation header under the top navbar so the subject,
+       contact line and Replied badge stay visible while the page scrolls. */
+    .cm-card {
+        overflow: visible !important;
+    }
+
+    .cm-card .cm-detail-head {
+        position: sticky;
+        top: 65px;
+        z-index: 20;
+        border-top-right-radius: 12px;
+    }
+
+    /* neumorphic.css forces a transparent head, which would let the messages
+       show through once the head is pinned - keep it opaque while sticky. */
+    body .cm-card .cm-detail-head {
+        background: #ffffff !important;
+        box-shadow: 0 6px 16px rgba(10, 40, 28, .06);
+    }
+
+    /* Keep the conversation you opened pinned at the top of the message list. */
+    body .cm-list .cm-item[data-replied="1"] {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #ffffff !important;
+        box-shadow: inset 0 -1px 0 #eef2f0, 0 4px 10px rgba(10, 40, 28, .05);
+    }
+
+    body .cm-list .cm-item[data-replied="1"].active {
+        background: #eefaf3 !important;
+    }
+
+    /* Rounded card corners still look right without clipping the sticky header. */
+    .cm-card .cm-detail-foot {
+        border-bottom-right-radius: 12px;
+    }
+</style>
+
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Contact Messages")</h3>
+        <p class="text-muted mb-0">
+            @Localization.L("Customer Inquiries") &amp; @Localization.L("Messages")
+            @if (unreadCount > 0)
+            {
+                <span class="badge bg-danger ms-2">@unreadCount @Localization.L("Unread")</span>
+            }
+        </p>
+    </div>
+    @if (unreadCount > 0)
+    {
+        using (Html.BeginForm("MarkAllRead", "Admin", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check2-all me-1"></i> @Localization.L("Mark All as Read")
+            </button>
+        }
+    }
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <div class="card cm-card border-0 shadow-sm">
+        <div class="row g-0">
+            <div class="col-lg-5 col-xl-4 border-end">
+                <div class="cm-list" id="cmList">
+                    @foreach (var item in Model)
+                    {
+                        var isReplied = !string.IsNullOrEmpty(item.Reply);
+                        var statusText = isReplied
+                            ? Localization.L("Replied")
+                            : (item.IsRead ? Localization.L("Read") : Localization.L("Unread"));
+                        var subjectText = string.IsNullOrWhiteSpace(item.Subject)
+                            ? Localization.L("No subject")
+                            : item.Subject;
+                        List<NationalWasteExchange.Models.Message> convo = null;
+                        if (conversations != null) { conversations.TryGetValue(item.Id, out convo); }
+                        var lastMsg = convo != null && convo.Count > 0 ? convo[convo.Count - 1] : null;
+                        var previewText = lastMsg != null ? lastMsg.Body : item.Message;
+                        if (lastMsg != null && lastMsg.SenderUserId == adminId)
+                        {
+                            previewText = Localization.L("You") + ": " + previewText;
+                        }
+                        <button type="button" class="cm-item"
+                                data-id="@item.Id"
+                                data-name="@item.Name"
+                                data-email="@item.Email"
+                                data-subject="@subjectText"
+                                data-unread="@(item.IsRead ? "0" : "1")"
+                                data-replied="@(isReplied ? "1" : "0")"
+                                data-status="@statusText">
+                            <span class="cm-dot @(item.IsRead ? "read" : "")"></span>
+                            <span class="flex-grow-1" style="min-width: 0;">
+                                <span class="d-flex justify-content-between align-items-center gap-2">
+                                    <span class="cm-name text-truncate">@item.Name</span>
+                                    <span class="cm-time text-nowrap">@item.CreatedAt.ToString("dd MMM")</span>
+                                </span>
+                                <span class="cm-subject d-block text-truncate">@subjectText</span>
+                                <span class="cm-preview d-block">@previewText</span>
+                            </span>
+                            @if (isReplied)
+                            {
+                                <i class="bi bi-reply-fill align-self-center" style="color: #19a968;"></i>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-7 col-xl-8">
+                <div class="cm-detail d-none" id="cmDetail" data-live-ignore>
+                    <div class="cm-detail-head">
+                        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+                            <div>
+                                <h5 class="fw-bold mb-1" id="cmSubject"></h5>
+                                <div class="small text-muted">
+                                    <span class="fw-semibold text-dark" id="cmName"></span>
+                                    <span class="mx-1">&middot;</span>
+                                    <span id="cmEmail"></span>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-secondary" id="cmStatus"></span>
+                                <form method="post" action="@Url.Action("MarkAsRead", "Admin")" id="cmReadForm" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" id="cmReadId" value="" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" id="cmReadBtn">
+                                        <i class="bi bi-check2-square me-1"></i>@Localization.L("Mark as Read")
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cm-detail-body" id="cmDetailBody">
+                        @foreach (var item in Model)
+                        {
+                            List<NationalWasteExchange.Models.Message> convo = null;
+                            if (conversations != null) { conversations.TryGetValue(item.Id, out convo); }
+                            <div class="cm-convo d-none" id="cmConvo_@item.Id">
+                                @if (convo != null && convo.Count > 0)
+                                {
+                                    foreach (var msg in convo)
+                                    {
+                                        bool mine = msg.SenderUserId == adminId;
+                                        <div class="chat-row @(mine ? "mine" : "theirs")">
+                                            <div class="chat-bubble @(mine ? "mine" : "theirs")">
+                                                <div>@msg.Body</div>
+                                                <div class="chat-meta text-end">@msg.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="chat-row theirs">
+                                        <div class="chat-bubble theirs">
+                                            <div>@item.Message</div>
+                                            <div class="chat-meta text-end">@item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="cm-detail-foot">
+                        <label class="cm-label d-block" for="cmReplyBody">@Localization.L("Reply")</label>
+                        @using (Html.BeginForm("ReplyContactMessage", "Admin", FormMethod.Post, new { id = "cmReplyForm" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" id="cmReplyId" value="" />
+                            <div class="d-flex gap-2 align-items-end">
+                                <textarea name="reply" id="cmReplyBody" class="form-control" rows="2" maxlength="2000"
+                                          placeholder="@Localization.L("Write a reply...")" required></textarea>
+                                <button type="submit" class="btn btn-success px-3" style="height: 46px;" title="@Localization.L("Send Reply")">
+                                    <i class="bi bi-send"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                @Localization.L("The reply is emailed to the sender. If the email belongs to a registered user, it also appears in their Messages inbox.")
+                            </div>
+                            <div class="form-text">@Localization.L("Press Enter to send, Shift+Enter for a new line.")</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="cm-empty" id="cmEmpty">
+                    <i class="bi bi-envelope-open"></i>
+                    <p class="mb-0">@Localization.L("Select a message to read and reply.")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox d-block mb-2" style="font-size: 2rem;"></i>
+            @Localization.L("No messages found").
+        </div>
+    </div>
+}
+
+<script>
+    (function () {
+        var items = Array.prototype.slice.call(document.querySelectorAll('.cm-item'));
+        if (!items.length) return;
+
+        var empty = document.getElementById('cmEmpty');
+        var detail = document.getElementById('cmDetail');
+        var detailBody = document.getElementById('cmDetailBody');
+        var subject = document.getElementById('cmSubject');
+        var name = document.getElementById('cmName');
+        var email = document.getElementById('cmEmail');
+        var status = document.getElementById('cmStatus');
+        var convos = Array.prototype.slice.call(document.querySelectorAll('#cmDetailBody .cm-convo'));
+        var readId = document.getElementById('cmReadId');
+        var readBtn = document.getElementById('cmReadBtn');
+        var replyId = document.getElementById('cmReplyId');
+        var replyBody = document.getElementById('cmReplyBody');
+
+        function select(item, focus) {
+            items.forEach(function (el) { el.classList.remove('active'); });
+            item.classList.add('active');
+
+            var d = item.dataset;
+            subject.textContent = d.subject || '';
+            name.textContent = d.name || '';
+            email.textContent = d.email || '';
+
+            var replied = d.replied === '1';
+            var unread = d.unread === '1';
+
+            status.textContent = d.status || '';
+            status.className = 'badge ' + (replied ? 'bg-success' : (unread ? 'bg-warning text-dark' : 'bg-secondary'));
+
+            convos.forEach(function (el) { el.classList.add('d-none'); });
+            var convo = document.getElementById('cmConvo_' + d.id);
+            if (convo) { convo.classList.remove('d-none'); }
+
+            readId.value = d.id || '';
+            readBtn.classList.toggle('d-none', !unread);
+
+            replyId.value = d.id || '';
+            replyBody.value = '';
+
+            empty.classList.add('d-none');
+            detail.classList.remove('d-none');
+            detailBody.scrollTop = detailBody.scrollHeight;
+
+            if (focus) {
+                replyBody.focus();
+            }
+        }
+
+        items.forEach(function (item) {
+            item.addEventListener('click', function () {
+                select(item, true);
+                if (window.innerWidth < 992) {
+                    detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        select(items[0], false);
+
+        // Enter sends the reply, Shift+Enter adds a new line.
+        replyBody.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                e.preventDefault();
+                if (replyBody.value.trim().length === 0) { return; }
+                if (replyBody.form.requestSubmit) { replyBody.form.requestSubmit(); }
+                else { replyBody.form.submit(); }
+            }
+        });
+    })();
+</script>

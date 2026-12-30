@@ -1,0 +1,444 @@
+﻿@model IEnumerable<NationalWasteExchange.Models.User>
+
+@{
+    ViewBag.Title = Localization.L("Users & Roles Management");
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var profileDict = ViewBag.BusinessProfiles as Dictionary<int, NationalWasteExchange.Models.BusinessProfile>
+                      ?? new Dictionary<int, NationalWasteExchange.Models.BusinessProfile>();
+
+    int currentAdminId = 0;
+    if (Session["UserId"] != null)
+    {
+        int.TryParse(Session["UserId"].ToString(), out currentAdminId);
+    }
+}
+
+<style>
+    /* Same flat table language as the recycler/producer order pages:
+       soft gradient card, transparent rows, no hover wash, no cell borders,
+       and a muted uppercase header that stays pinned while rows scroll. */
+    .users-card {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .users-table {
+        --bs-table-bg: transparent;
+        --bs-table-accent-bg: transparent;
+        background-color: transparent;
+        border: 0;
+        margin-bottom: 0;
+    }
+
+    .users-table > :not(caption) > * > * {
+        background-color: transparent !important;
+        box-shadow: none !important;
+        border: 0 !important;
+    }
+
+    .users-table > tbody > tr:hover > *,
+    .users-table.table-hover > tbody > tr:hover > * {
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    body .users-table > thead > tr > th {
+        color: #5f7a6d !important;
+        font-size: .78rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        border: 0 !important;
+    }
+
+    .users-table tbody td {
+        border: 0 !important;
+        vertical-align: middle;
+    }
+
+    /* Total column: plain text, no badge box. */
+    .users-table .total-cell {
+        color: #51605a;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .users-table .total-cell i {
+        color: #8a968f;
+    }
+
+    /* Action icons: colour-only buttons that match the rest of the dashboard. */
+    .users-table .btn-icon {
+        border: 0 !important;
+        background: transparent !important;
+        padding: .25rem .45rem;
+        line-height: 1;
+        border-radius: 8px;
+        box-shadow: none !important;
+    }
+
+    .users-table .btn-icon:hover,
+    .users-table .btn-icon:focus,
+    .users-table .btn-icon:active {
+        background: rgba(27, 131, 84, .1) !important;
+        box-shadow: none !important;
+    }
+
+    .users-table .btn-view { color: #1b8354; }
+    .users-table .btn-view:hover { color: #146c43; }
+    .users-table .btn-chat { color: #0d6efd; }
+    .users-table .btn-chat:hover { color: #0a58ca; }
+    .users-table .btn-suspend { color: #a97a1c; }
+    .users-table .btn-suspend:hover { color: #8a5a12; }
+    .users-table .btn-activate { color: #146c43; }
+
+    /* Desktop: keep the column headings visible while the rows scroll. */
+    @@media (min-width: 768px) {
+        .users-scroll {
+            max-height: calc(100vh - 220px);
+            overflow-y: auto;
+            scrollbar-width: none;      /* Firefox */
+            -ms-overflow-style: none;   /* legacy Edge */
+        }
+
+        /* Hide the scrollbar but keep wheel/touch/keyboard scrolling. */
+        .users-scroll::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+
+        .users-scroll::-webkit-scrollbar-thumb {
+            background: transparent;
+        }
+
+        body .users-table > thead > tr > th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #f8fdfa !important;
+            box-shadow: inset 0 -1px 0 #dce7e1;
+        }
+    }
+
+    /* Stop the card lift. A transform here makes the card the containing
+       block for fixed-position dialogs (they get clipped inside the table)
+       and repaints the whole table every time the pointer enters. */
+    body .users-card:hover {
+        transform: none !important;
+    }
+</style>
+
+<h2 class="fw-bold mb-4" style="color: #1a1a1a;">@Localization.L("Users & Roles Management")</h2>
+
+
+<!-- Search and Filter Controls -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="@Localization.L("Search by Name, Phone, or Email...")" onkeyup="filterUsers()">
+        </div>
+    </div>
+    <div class="col-md-4">
+        <select id="roleFilter" class="form-select" onchange="filterUsers()">
+            <option value="ALL">@Localization.L("All Roles (Non-Admin)")</option>
+            <option value="Producer">@Localization.L("Producer")</option>
+            <option value="Recycler">@Localization.L("Recycler")</option>
+            <option value="Home">@Localization.L("Home Waste")</option>
+        </select>
+    </div>
+</div>
+
+<div class="card users-card overflow-hidden">
+    <div class="table-responsive users-scroll">
+<table class="table users-table align-middle mb-0" id="usersTable">
+            <thead>
+                <tr>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Name")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Company Name")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Registration No")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Phone Number")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Role")</th>
+                    <th scope="col" class="py-3 px-4">@Localization.L("Total")</th>
+
+                    <th scope="col" class="py-3 px-4 text-center">@Localization.L("Action")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    if (user.Role == "Admin") { continue; }
+
+                    <tr class="user-row" data-role="@user.Role">
+                        <td class="px-4 user-name">
+                            @if (!string.IsNullOrEmpty(user.FullName))
+                            {
+                                <span class="fw-semibold">@user.FullName</span>
+                            }
+                            else
+                            {
+                                <span class="fw-semibold">@user.Email</span>
+                            }
+                            @if (!user.IsActive)
+                            {
+                                <span class="badge bg-danger-subtle text-danger-emphasis border ms-2">@Localization.L("Suspended")</span>
+                            }
+                            <span class="d-block small text-muted user-email">@user.Email</span>
+                        </td>
+                        @{
+                            var bp = profileDict.ContainsKey(user.UserId) ? profileDict[user.UserId] : null;
+
+                            var counts = ViewBag.ProductCounts as Dictionary<int, int>;
+                            int productCount = (counts != null && counts.ContainsKey(user.UserId)) ? counts[user.UserId] : 0;
+                            bool isRecycler = string.Equals(user.Role, "Recycler", StringComparison.OrdinalIgnoreCase);
+                            string totalLabel = isRecycler ? (productCount == 1 ? Localization.L("Order") : Localization.L("Orders"))
+                                                           : (productCount == 1 ? Localization.L("Product") : Localization.L("Products"));
+
+                            string displayName = !string.IsNullOrEmpty(user.FullName) ? user.FullName : user.Email;
+                        }
+                        <td class="px-4 user-company">
+                            @(bp != null && !string.IsNullOrEmpty(bp.BusinessName) ? bp.BusinessName : "N/A")
+                        </td>
+                        <td class="px-4 user-regno">
+                            @(bp != null && !string.IsNullOrEmpty(bp.RegistrationNumber) ? bp.RegistrationNumber : "N/A")
+                        </td>
+                        <td class="px-4 user-phone">
+                            @(string.IsNullOrEmpty(user.PhoneNumber) ? "N/A" : user.PhoneNumber)
+                        </td>
+                        <td class="px-4">
+                            <span class="fw-semibold @(user.Role == "Recycler" ? "text-info-emphasis" : user.Role == "Home" ? "text-warning-emphasis" : "text-success-emphasis")">
+                                @user.Role
+                            </span>
+                        </td>
+                        <td class="px-4 total-cell">
+                            <i class="bi bi-box-seam me-1"></i>
+                            @productCount @totalLabel
+                        </td>
+
+                        <td class="px-4 text-center">
+                            <div class="d-inline-flex align-items-center gap-1" role="group">
+                                <!-- View Modal Trigger (feeds one shared dialog) -->
+                                <button type="button" class="btn btn-icon btn-view"
+                                        data-bs-toggle="modal" data-bs-target="#userViewModal"
+                                        data-u-name="@displayName"
+                                        data-u-email="@user.Email"
+                                        data-u-phone="@(string.IsNullOrEmpty(user.PhoneNumber) ? "N/A" : user.PhoneNumber)"
+                                        data-u-role="@user.Role"
+                                        data-u-active="@(user.IsActive ? "1" : "0")"
+                                        data-u-status="@(user.IsActive ? Localization.L("Active") : Localization.L("Suspended"))"
+                                        data-u-company="@(bp != null && !string.IsNullOrEmpty(bp.BusinessName) ? bp.BusinessName : "N/A")"
+                                        data-u-regno="@(bp != null && !string.IsNullOrEmpty(bp.RegistrationNumber) ? bp.RegistrationNumber : "N/A")"
+                                        data-u-contact="@(bp != null && !string.IsNullOrEmpty(bp.ContactPerson) ? bp.ContactPerson : "N/A")"
+                                        data-u-address="@(bp != null && !string.IsNullOrEmpty(bp.Address) ? bp.Address : "N/A")"
+                                        data-u-city="@(bp != null && !string.IsNullOrEmpty(bp.City) ? bp.City : "N/A")"
+                                        data-u-region="@(bp != null && !string.IsNullOrEmpty(bp.Region) ? bp.Region : "N/A")"
+                                        data-u-since="@user.CreatedDate.ToString("yyyy-MM-dd")"
+                                        data-u-total="@productCount @totalLabel"
+                                        data-u-description="@(bp != null && !string.IsNullOrEmpty(bp.Description) ? bp.Description : "")"
+                                        title="@Localization.L("View Profile")" aria-label="@Localization.L("View Profile")">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+
+                                @if (user.UserId != currentAdminId
+                                     && !string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <a href="@Url.Action("Start", "Messages", new { recipientId = user.UserId })"
+                                       class="btn btn-icon btn-chat"
+                                       title="@Localization.L("Send Message")"
+                                       aria-label="@Localization.L("Send Message")">
+                                        <i class="bi bi-chat-dots"></i>
+                                    </a>
+                                }
+
+                                <!-- Suspend / Activate Modal Trigger -->
+                                @if (user.IsActive)
+                                {
+                                    <button type="button" class="btn btn-icon btn-suspend" data-bs-toggle="modal" data-bs-target="#statusModal-@user.UserId" title="@Localization.L("Suspend Account")" aria-label="@Localization.L("Suspend Account")">
+                                        <i class="bi bi-slash-circle"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-icon btn-activate" data-bs-toggle="modal" data-bs-target="#statusModal-@user.UserId" title="@Localization.L("Activate Account")" aria-label="@Localization.L("Activate Account")">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                }
+                            </div>
+
+                        </td>
+                    </tr>
+                }
+            </tbody>
+</table>
+    </div>
+</div>
+
+
+<div class="user-modals">
+@foreach (var user in Model)
+{
+    if (user.Role == "Admin") { continue; }
+
+    <!-- SUSPEND / ACTIVATE MODAL -->
+                            <div class="modal fade text-start" id="statusModal-@user.UserId" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header @(user.IsActive ? "bg-warning text-dark" : "bg-success text-white")">
+                                            <h5 class="modal-title fw-bold">@Localization.L(user.IsActive ? "Suspend Account" : "Activate Account")</h5>
+                                            <button type="button" class="btn-close @(user.IsActive ? "" : "btn-close-white")" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+                                        </div>
+                                        @using (Html.BeginForm("ToggleUserStatus", "Admin", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <div class="modal-body">
+                                                <input type="hidden" name="id" value="@user.UserId" />
+                                                <p class="mb-0">
+                                                    @if (user.IsActive)
+                                                    {
+                                                        @Localization.L("Suspend this account? The user will not be able to sign in until it is activated again.")
+                                                    }
+                                                    else
+                                                    {
+                                                        @Localization.L("Activate this account so the user can sign in again?")
+                                                    }
+                                                    <strong>@(!string.IsNullOrEmpty(user.FullName) ? user.FullName : user.Email)</strong>
+                                                </p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">@Localization.L("Cancel")</button>
+                                                <button type="submit" class="btn @(user.IsActive ? "btn-warning" : "btn-success") btn-sm">
+                                                    @Localization.L(user.IsActive ? "Suspend Account" : "Activate Account")
+                                                </button>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+}
+</div>
+
+<!-- SHARED USER DETAILS DIALOG
+     Deliberately kept outside .users-card / .users-scroll: the card lifts with
+     a CSS transform on hover, which would make it the containing block for a
+     fixed-position dialog and clip the popup inside the table. One dialog also
+     replaces N hidden dialogs, so the page stays light. -->
+<div class="modal fade text-start" id="userViewModal" tabindex="-1" aria-hidden="true" aria-labelledby="userViewModalTitle">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="userViewModalTitle">@Localization.L("User Details")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localization.L("Close")"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Name")</dt>
+                    <dd class="col-sm-8 fw-semibold" data-u="name"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Email")</dt>
+                    <dd class="col-sm-8" data-u="email"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Phone")</dt>
+                    <dd class="col-sm-8" data-u="phone"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Role")</dt>
+                    <dd class="col-sm-8" data-u="role"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Account Status")</dt>
+                    <dd class="col-sm-8 fw-semibold" data-u="status"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Company Name")</dt>
+                    <dd class="col-sm-8" data-u="company"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Registration No")</dt>
+                    <dd class="col-sm-8" data-u="regno"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Contact Person")</dt>
+                    <dd class="col-sm-8" data-u="contact"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Address")</dt>
+                    <dd class="col-sm-8" data-u="address"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("City")</dt>
+                    <dd class="col-sm-8" data-u="city"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Region")</dt>
+                    <dd class="col-sm-8" data-u="region"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Member Since")</dt>
+                    <dd class="col-sm-8" data-u="since"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Total")</dt>
+                    <dd class="col-sm-8" data-u="total"></dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localization.L("Description")</dt>
+                    <dd class="col-sm-8" data-u="description"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">@Localization.L("Close")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fill the shared dialog from the button that opened it. Values are copied
+    // with textContent, so nothing is parsed as HTML.
+    document.addEventListener('show.bs.modal', function (ev) {
+        var dlg = ev.target;
+        if (!dlg || dlg.id !== 'userViewModal' || !ev.relatedTarget) { return; }
+
+        var src = ev.relatedTarget;
+        var fields = dlg.querySelectorAll('[data-u]');
+
+        for (var i = 0; i < fields.length; i++) {
+            var el = fields[i];
+            var key = el.getAttribute('data-u');
+
+            if (key === 'status') {
+                var active = src.getAttribute('data-u-active') === '1';
+                el.textContent = src.getAttribute('data-u-status') || '';
+                el.className = 'col-sm-8 fw-semibold ' + (active ? 'text-success-emphasis' : 'text-danger-emphasis');
+                continue;
+            }
+
+            if (key === 'description') {
+                var d = src.getAttribute('data-u-description') || '';
+                var hideDesc = d === '';
+                el.hidden = hideDesc;
+                if (el.previousElementSibling) { el.previousElementSibling.hidden = hideDesc; }
+                el.textContent = d;
+                continue;
+            }
+
+            var v = src.getAttribute('data-u-' + key);
+            el.textContent = (v && v !== 'N/A') ? v : 'N/A';
+        }
+
+        var body = dlg.querySelector('.modal-body');
+        if (body) { body.scrollTop = 0; }
+    });
+
+    function filterUsers() {
+        var searchValue = document.getElementById("searchInput").value.toLowerCase().trim();
+        var selectedRole = document.getElementById("roleFilter").value.toLowerCase();
+        var rows = document.querySelectorAll("#usersTable tbody tr.user-row");
+
+        rows.forEach(function (row) {
+            var name = row.querySelector(".user-name").textContent.toLowerCase().trim();
+            var phone = row.querySelector(".user-phone").textContent.toLowerCase().trim();
+            var company = row.querySelector(".user-company") ? row.querySelector(".user-company").textContent.toLowerCase().trim() : "";
+            var role = (row.getAttribute("data-role") || "").toLowerCase().trim();
+
+            var matchesSearch = name.includes(searchValue) || phone.includes(searchValue) || company.includes(searchValue) || (row.querySelector(".user-email") ? row.querySelector(".user-email").textContent.toLowerCase().trim().includes(searchValue) : false);
+            var matchesRole = (selectedRole === "all") ||
+                              (role === selectedRole) ||
+                              (selectedRole === "producer" && (role === "producer" || role === "wasteproducer"));
+
+            if (matchesSearch && matchesRole) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+</script>

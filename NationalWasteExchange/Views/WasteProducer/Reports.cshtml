@@ -1,0 +1,207 @@
+﻿@model NationalWasteExchange.ViewModels.ReportViewModel
+
+@{
+    ViewBag.Title = Localization.L("Reports");
+    Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    string businessName = ViewBag.BusinessName as string ?? "Producer";
+}
+
+<style>
+    .report-card {
+        background-color: #ffffff;
+        border: 1px solid #dce7e1 !important;
+        border-radius: 12px;
+    }
+</style>
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Sales Reports")</h3>
+        <p class="text-muted mb-0">@businessName &middot; @Localization.L("Orders and revenue for the selected period.")</p>
+    </div>
+    <a href="@Url.Action("ExportReports", "WasteProducer", new { from = Model.From.ToString("yyyy-MM-dd"), to = Model.To.ToString("yyyy-MM-dd") })"
+       class="btn btn-success">
+        <i class="bi bi-download me-1"></i>@Localization.L("Export CSV")
+    </a>
+</div>
+
+<div class="card report-card mb-4">
+    <div class="card-body">
+        @using (Html.BeginForm("Reports", "WasteProducer", FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <div class="col-sm-4 col-md-3">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("From")</label>
+                <input type="date" name="from" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <label class="form-label small fw-semibold mb-1">@Localization.L("To")</label>
+                <input type="date" name="to" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <button type="submit" class="btn btn-outline-success w-100">
+                    <i class="bi bi-funnel me-1"></i>@Localization.L("Apply")
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card report-card"><div class="card-body py-3">
+            <div class="small text-muted fw-semibold">@Localization.L("Orders")</div>
+            <div class="fs-3 fw-bold">@Model.TotalOrders</div>
+            <div class="small text-muted">@Model.CompletedOrders @Localization.L("completed")</div>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card report-card"><div class="card-body py-3">
+            <div class="small text-muted fw-semibold">@Localization.L("Revenue")</div>
+            <div class="fs-3 fw-bold text-success">MMK @Model.Revenue.ToString("N0")</div>
+            <div class="small text-muted">@Localization.L("Avg") MMK @Model.AverageOrderValue.ToString("N0")</div>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card report-card"><div class="card-body py-3">
+            <div class="small text-muted fw-semibold">@Localization.L("In progress")</div>
+            <div class="fs-3 fw-bold text-warning">@Model.PendingOrders</div>
+        </div></div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card report-card"><div class="card-body py-3">
+            <div class="small text-muted fw-semibold">@Localization.L("Cancelled")</div>
+            <div class="fs-3 fw-bold text-danger">@Model.CancelledOrders</div>
+            <div class="small text-muted">@Model.TotalQuantity.ToString("N0") @Localization.L("units")</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card report-card h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0">@Localization.L("By category")</h6></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th class="ps-3">@Localization.L("Category")</th><th>@Localization.L("Orders")</th><th>@Localization.L("Qty")</th><th class="pe-3">@Localization.L("Revenue")</th></tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.ByCategory != null && Model.ByCategory.Any())
+                            {
+                                foreach (var row in Model.ByCategory)
+                                {
+                                    <tr>
+                                        <td class="ps-3 fw-semibold">@row.Category</td>
+                                        <td>@row.Orders</td>
+                                        <td>@row.Quantity.ToString("N0")</td>
+                                        <td class="pe-3">MMK @row.Revenue.ToString("N0")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="4" class="text-center text-muted py-4">@Localization.L("No data for this period.")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card report-card h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0">@Localization.L("Monthly trend")</h6></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th class="ps-3">@Localization.L("Month")</th><th>@Localization.L("Orders")</th><th>@Localization.L("Qty")</th><th class="pe-3">@Localization.L("Revenue")</th></tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Monthly != null && Model.Monthly.Any())
+                            {
+                                foreach (var row in Model.Monthly)
+                                {
+                                    <tr>
+                                        <td class="ps-3 fw-semibold">@row.Month</td>
+                                        <td>@row.Orders</td>
+                                        <td>@row.Quantity.ToString("N0")</td>
+                                        <td class="pe-3">MMK @row.Revenue.ToString("N0")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="4" class="text-center text-muted py-4">@Localization.L("No data for this period.")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card report-card h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0">@Localization.L("Top buyers")</h6></div>
+            <div class="card-body p-0">
+                <table class="table align-middle mb-0">
+                    <tbody>
+                        @if (Model.TopBuyers != null && Model.TopBuyers.Any())
+                        {
+                            foreach (var row in Model.TopBuyers)
+                            {
+                                <tr>
+                                    <td class="ps-3 fw-semibold">@row.Buyer</td>
+                                    <td class="text-end">@row.Orders</td>
+                                    <td class="pe-3 text-end">MMK @row.Total.ToString("N0")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td class="text-center text-muted py-4">@Localization.L("No data.")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card report-card h-100">
+            <div class="card-header bg-white border-0 pt-3"><h6 class="fw-bold mb-0">@Localization.L("Recent orders")</h6></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" id="producerRecentOrdersTable">
+                        <thead class="table-light">
+                            <tr><th class="ps-3">#</th><th>@Localization.L("Buyer")</th><th>@Localization.L("Product")</th><th>@Localization.L("Total")</th><th>@Localization.L("Status")</th><th class="pe-3">@Localization.L("Date")</th></tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.RecentOrders != null && Model.RecentOrders.Any())
+                            {
+                                foreach (var order in Model.RecentOrders)
+                                {
+                                    <tr>
+                                        <td class="ps-3">@order.OrderID</td>
+                                        <td>@order.BuyerName</td>
+                                        <td class="text-truncate" style="max-width: 180px;">@order.ProductName</td>
+                                        <td>MMK @order.TotalAmount.ToString("N0")</td>
+                                        <td><span class="badge bg-light text-dark border">@order.Status</span></td>
+                                        <td class="pe-3 small text-muted">@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="6" class="text-center text-muted py-4">@Localization.L("No orders for this period.")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

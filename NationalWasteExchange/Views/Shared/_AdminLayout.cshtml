@@ -1,0 +1,437 @@
+﻿@{
+    // Signed-in user's profile picture for the navbar avatar (empty string if none).
+    string adminAvatar = "";
+    var sessionUserId = Session["UserId"];
+    if (sessionUserId is int)
+    {
+        try
+        {
+            adminAvatar = new NationalWasteExchange.Data.ApplicationDbContext()
+                .BusinessProfiles
+                .Where(b => b.UserId == (int)sessionUserId)
+                .Select(b => b.ProfileImagePath ?? "")
+                .FirstOrDefault() ?? "";
+        }
+        catch
+        {
+            adminAvatar = "";
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="@Localization.LangTag">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - @Localization.L("Waste Material Exchange")</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <link href="@Url.Content("~/Content/vendor/vendor.min.css")?v=1" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/site-responsive.css")?v=12" rel="stylesheet" />
+    <style>
+        :root {
+            --brand-dark: #19352b;
+            --brand-green: #15613d;
+            --bg-light: #e9edea;
+            --text-muted: #66756d;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Top Header Navbar */
+        .navbar-custom {
+            background-color: var(--brand-dark);
+            padding: 0.75rem 2rem;
+        }
+
+        .navbar-brand {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.15rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .navbar-brand:hover {
+                color: #ffffff;
+            }
+
+        .navbar-brand .brand-logo {
+            width: 32px;
+            height: 32px;
+            flex: 0 0 auto;
+            display: block;
+        }
+
+        .dropdown-btn {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            padding: 4px 16px;
+            font-size: 0.9rem;
+        }
+
+            .dropdown-btn:hover,
+            .dropdown-btn:focus,
+            .dropdown-btn:active,
+            .dropdown-btn.show {
+                background-color: rgba(255, 255, 255, 0.15) !important;
+                border-color: rgba(255, 255, 255, 0.3) !important;
+                color: #ffffff !important;
+                box-shadow: none !important;
+                outline: none !important;
+            }
+
+        /* Sidebar Styling */
+        .sidebar-container {
+            background: #ffffff;
+            padding: 1.5rem 0.5rem 1.5rem 1.5rem;
+            min-height: calc(91vh - 60px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: all 0.2s ease;
+        }
+
+            .sidebar-link i {
+                font-size: 1.1rem;
+            }
+
+            .sidebar-link:hover:not(.active) {
+                color: var(--brand-dark);
+                background-color: #e2ece7;
+            }
+
+            /* Active State */
+            .sidebar-link.active {
+                background-color: var(--brand-green) !important;
+                color: #ffffff !important;
+                box-shadow: 0 2px 6px rgba(27, 131, 84, 0.2);
+            }
+
+        /* --- Footer --- */
+        footer {
+            background-color: var(--brand-dark);
+            color: #a3b8b0;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 15px 0;
+        }
+
+        /* --- Notification Badge --- */
+        .sidebar-link {
+            position: relative;
+        }
+
+        .sidebar-link .notif-badge {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 10px;
+            background-color: #dc3545;
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(220, 53, 69, 0.4);
+        }
+
+        /* ================================
+           SHARED SIDEBAR (used across all dashboards)
+        ================================= */
+
+        .app-body-container {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            min-height: calc(100vh - 60px);
+        }
+
+        .sidebar {
+            width: var(--sidebar-w);
+            min-width: var(--sidebar-w);
+            background-color: #ffffff;
+            border-right: 1px solid #e0ebe5;
+            padding: 18px 0;
+            flex-shrink: 0;
+            min-height: calc(100vh - 60px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0 12px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 5px;
+        }
+
+            .sidebar-nav .nav-item {
+                margin: 0;
+            }
+
+            .sidebar-nav .nav-link {
+                display: flex;
+                align-items: center;
+                gap: 13px;
+                width: 100%;
+                padding: 12px 16px;
+                color: #334155 !important;
+                font-weight: 500;
+                font-size: 0.94rem;
+                border-radius: 10px;
+                text-decoration: none;
+                transition: all 0.2s ease;
+                position: relative;
+            }
+
+                .sidebar-nav .nav-link i {
+                    width: 22px;
+                    font-size: 1.05rem;
+                    text-align: center;
+                    flex-shrink: 0;
+                    transition: transform 0.2s ease;
+                }
+
+                .sidebar-nav .nav-link:hover {
+                    background-color: #edf8f1;
+                    color: #1b8354 !important;
+                    transform: translateX(3px);
+                }
+
+                    .sidebar-nav .nav-link:hover i {
+                        color: #1b8354;
+                        transform: scale(1.08);
+                    }
+
+                .sidebar-nav .nav-link.active {
+                    background-color: #1b8354 !important;
+                    color: #ffffff !important;
+                    font-weight: 600;
+                    box-shadow: 0 3px 8px rgba(27, 131, 84, 0.18);
+                }
+
+                    .sidebar-nav .nav-link.active i {
+                        color: #ffffff !important;
+                    }
+
+                    .sidebar-nav .nav-link.active:hover {
+                        background-color: #157347 !important;
+                        color: #ffffff !important;
+                        transform: translateX(0);
+                    }
+
+                        .sidebar-nav .nav-link.active:hover i {
+                            color: #ffffff !important;
+                            transform: scale(1.05);
+                        }
+
+                .sidebar-nav .nav-link .notif-badge {
+                    position: absolute;
+                    top: 8px;
+                    right: 12px;
+                    min-width: 20px;
+                    height: 20px;
+                    padding: 0 6px;
+                    border-radius: 10px;
+                    background-color: #dc3545;
+                    color: #ffffff;
+                    font-size: 0.72rem;
+                    font-weight: 700;
+                    line-height: 20px;
+                    text-align: center;
+                    box-shadow: 0 2px 5px rgba(220, 53, 69, 0.4);
+                }
+
+            .sidebar-nav .settings-item {
+                margin-top: auto;
+            }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 24px 28px;
+            /* `clip` (not hidden) keeps the page as the scroll container so
+               position: sticky table headers can pin below the navbar. */
+            overflow-x: clip;
+            background-color: #f4f8f5;
+        }
+
+        @@media (max-width: 768px) {
+            .sidebar {
+                width: min(190px, 85vw);;
+                min-width: min(190px, 85vw);;
+            }
+
+            .main-content {
+                padding: 20px 15px;
+            }
+        }
+
+        /* --- Mobile: off-canvas sidebar --- */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .45);
+            z-index: 1031;
+        }
+            .sidebar-backdrop.show {
+                display: block;
+            }
+
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: calc(100vh);
+        }
+
+        @@media (max-width: 991px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                z-index: 1035;
+                transform: translateX(-100%);
+                transition: transform .25s ease;
+                -webkit-transform: translateX(-100%);
+                box-shadow: 2px 0 18px rgba(0,0,0,.15);
+            }
+                .sidebar.open {
+                    transform: translateX(0);
+                    -webkit-transform: translateX(0);
+                }
+        }
+    </style>
+
+    <!-- Soft UI (Neumorphic) theme: loaded after the layout defaults -->
+    <link href="@Url.Content("~/Content/css/site-theme.css")?v=1" rel="stylesheet" />
+    <!-- Home design system: floating panels, mint accents, pill buttons -->
+</head>
+<body class="has-mobile-tabbar">
+    @{
+        var currentAction = ViewContext.RouteData.Values["action"] != null
+            ? ViewContext.RouteData.Values["action"].ToString()
+            : string.Empty;
+    }
+
+    <!-- Top Navbar Header -->
+    <nav class="navbar navbar-custom d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <a class="navbar-brand" href="@Url.Action("Dashboard", "Admin")">
+                <img class="brand-logo" src="@(Url.Content("~/Content/images/logo-recycle-r-light-96.png"))?v=4" alt="National Waste Exchange logo" />
+                <span>@Localization.L("Waste Material Exchange")</span>
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @Html.Partial("_NotificationBell")
+            @Html.Partial("_LanguageSwitcher")
+        <div class="dropdown">
+            <button class="btn dropdown-btn dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                @if (!string.IsNullOrEmpty(adminAvatar))
+                {
+                    <img src="@Url.Content(adminAvatar)" alt="Profile"
+                         style="width:26px; height:26px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,.85);" />
+                }
+                else
+                {
+                    <i class="bi bi-person-circle"></i>
+                }
+                <span class="d-none d-sm-inline">@Localization.L("Admin")</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                <li><a class="dropdown-item" href="@Url.Action("Settings", "Admin")">@Localization.L("Profile")</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="@Url.Action("Logout", "Account")">@Localization.L("Logout")</a></li>
+            </ul>
+        </div>
+        </div>
+    </nav>
+
+    <!-- Mobile sidebar backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop d-lg-none"></div>
+
+    <!-- Main Section Grid -->
+    <div class="app-body-container">
+        <!-- Sidebar Navigation (shared sidebar used across all dashboards) -->
+        @{ Html.RenderPartial("_DashboardSidebar"); }
+
+        <!-- Page Body Area -->
+        <main class="main-content">
+            @RenderBody()
+        </main>
+    </div>
+    <!-- 3. Bottom Footer -->
+    <footer>
+        &copy; @DateTime.Now.Year @Localization.L("Waste Exchange Portal. All rights reserved.")
+    </footer>
+
+    @Html.Partial("_MobileTabBar")
+
+    <script src="@Url.Content("~/Content/vendor/bootstrap/js/bootstrap.bundle.min.js")"></script>
+
+    <script>
+        (function () {
+            var toggle = document.getElementById('sidebarToggle');
+            var sidebar = document.querySelector('.sidebar');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            if (!toggle || !sidebar) return;
+            function open() {
+                sidebar.classList.add('open');
+                if (backdrop) backdrop.classList.add('show');
+            }
+            function close() {
+                sidebar.classList.remove('open');
+                if (backdrop) backdrop.classList.remove('show');
+            }
+            toggle.addEventListener('click', function () {
+                if (sidebar.classList.contains('open')) { close(); } else { open(); }
+            });
+            if (backdrop) backdrop.addEventListener('click', close);
+        })();
+    </script>
+
+    @Html.Action("SidebarNotifications", "Home")
+
+    @Html.Partial("_ToastNotifications")
+
+    @Html.Partial("_LiveUpdates")
+</body>
+</html>
+
+
+
+
+
+

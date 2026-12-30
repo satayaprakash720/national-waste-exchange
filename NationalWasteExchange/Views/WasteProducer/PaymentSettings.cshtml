@@ -1,0 +1,479 @@
+﻿@model List<NationalWasteExchange.Models.ProducerPaymentMethod>
+
+@{
+    Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    ViewBag.Title = Localization.L("Payment Settings");
+
+    var savedMethods = Model
+        .GroupBy(m => (m.Method ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+    var definitions = NationalWasteExchange.Helpers.PaymentMethodCatalog.All;
+    int enabledCount = Model.Count(m => m.IsEnabled);
+}
+
+<style>
+    .pay-page-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .pay-page-title {
+        color: #17251f;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .pay-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pay-method-row {
+        background: #ffffff;
+        border: 1px solid #dce7e1;
+        border-radius: 12px;
+        padding: 12px 14px;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+        .pay-method-row.is-on {
+            border-color: #198754;
+            box-shadow: 0 2px 10px rgba(25, 135, 84, .08);
+        }
+
+    .pay-method-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .pay-method-icon {
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #e8f3ed;
+        color: #146c43;
+        font-size: 1.15rem;
+    }
+
+    .pay-method-row.is-on .pay-method-icon {
+        background: #198754;
+        color: #ffffff;
+    }
+
+    .pay-method-name {
+        flex: 1 1 auto;
+        min-width: 120px;
+        line-height: 1.25;
+    }
+
+    .pay-method-title {
+        color: #17251f;
+        font-weight: 700;
+    }
+
+    .pay-state-text {
+        color: #8a9a92;
+        font-size: .74rem;
+        font-weight: 600;
+    }
+
+    .pay-method-row.is-on .pay-state-text {
+        color: #198754;
+    }
+
+    .pay-method-qr {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .qr-mini {
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border: 1px dashed #cfe0d6;
+        border-radius: 8px;
+        background: #f8fbf9;
+        color: #9fb4a9;
+        font-size: 1.2rem;
+    }
+
+        .qr-mini.has-qr {
+            border-style: solid;
+        }
+
+        .qr-mini img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+    .pay-upload {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        padding: 6px 10px;
+        border: 1px solid #cfe0d6;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #146c43;
+        font-size: .78rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .pay-upload:hover {
+            background: #e8f3ed;
+            color: #0f5132;
+        }
+
+    .pay-upload.attention {
+        background: #198754;
+        border-color: #198754;
+        color: #ffffff;
+    }
+
+        .pay-upload.attention:hover {
+            background: #146c43;
+            border-color: #146c43;
+        }
+
+    .qr-file-name {
+        max-width: 130px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #8a9a92;
+        font-size: .72rem;
+    }
+
+    .pay-remove-check {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 3px 0 0;
+        color: #8a9a92;
+        font-size: .7rem;
+    }
+
+        .pay-remove-check .form-check-input {
+            width: .85rem;
+            height: .85rem;
+            margin: 0;
+        }
+
+    .pay-switch {
+        flex: 0 0 auto;
+        margin: 0;
+        padding-left: 0;
+    }
+
+        .pay-switch .form-check-input {
+            width: 2.9rem;
+            height: 1.5rem;
+            margin: 0;
+            cursor: pointer;
+            float: none;
+        }
+
+        .pay-switch .form-check-input:checked {
+            background-color: #198754;
+            border-color: #198754;
+        }
+
+    .pay-method-row.needs-qr {
+        border-color: #dc3545;
+        box-shadow: 0 2px 10px rgba(220, 53, 69, .12);
+    }
+
+    .qr-required-msg {
+        max-width: 200px;
+        margin-top: 4px;
+        color: #dc3545;
+        font-size: .72rem;
+        font-weight: 600;
+    }
+
+    .pay-save-bar {
+        position: sticky;
+        bottom: 12px;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 18px;
+        padding: 12px 16px;
+        background: #ffffff;
+        border: 1px solid #dce7e1;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(20, 40, 30, .13);
+    }
+
+    .pay-save-count {
+        color: #607069;
+        font-size: .82rem;
+    }
+
+    .btn-pay-save {
+        background-color: #198754;
+        border-color: #198754;
+    }
+
+        .btn-pay-save:hover,
+        .btn-pay-save:focus {
+            background-color: #146c43;
+            border-color: #146c43;
+        }
+
+    @@media (max-width: 575px) {
+        .pay-method-main {
+            flex-wrap: wrap;
+        }
+
+        .pay-method-qr {
+            order: 3;
+            width: 100%;
+            padding-left: 54px;
+        }
+
+        .pay-switch {
+            order: 2;
+            margin-left: auto;
+        }
+    }
+</style>
+
+<div class="pay-page-head">
+    <h2 class="pay-page-title">@Localization.L("Payment Settings")</h2>
+</div>
+
+
+@if (enabledCount == 0)
+{
+    <div class="alert alert-warning border-0 shadow-sm mb-3" role="alert">
+        <div class="fw-bold mb-1">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@Localization.L("Payment setup required")
+        </div>
+        <div class="small">
+            @Localization.L("Add Product is locked until you enable at least one payment method and add its account details or QR code.")
+        </div>
+    </div>
+}
+
+@using (Html.BeginForm("PaymentSettings", "WasteProducer", FormMethod.Post, new { id = "paymentSettingsForm", enctype = "multipart/form-data" }))
+{
+    @Html.AntiForgeryToken()
+
+    <div class="pay-list">
+        @foreach (var definition in definitions)
+        {
+            NationalWasteExchange.Models.ProducerPaymentMethod row;
+            if (!savedMethods.TryGetValue(definition.Name, out row) || row == null)
+            {
+                row = new NationalWasteExchange.Models.ProducerPaymentMethod
+                {
+                    Method = definition.Name,
+                    IsEnabled = false
+                };
+            }
+
+            bool hasQr = !string.IsNullOrEmpty(row.QrImagePath);
+
+            <div class="pay-method-row @(row.IsEnabled ? "is-on" : "")">
+                <div class="pay-method-main">
+                    <span class="pay-method-icon"><i class="bi @definition.Icon"></i></span>
+
+                    <div class="pay-method-name">
+                        <div class="pay-method-title">@definition.Name</div>
+                        <div class="pay-state-text">@(row.IsEnabled ? Localization.L("Enabled") : Localization.L("Disabled"))</div>
+                    </div>
+
+                    <div class="pay-method-qr">
+                        <div class="qr-mini @(hasQr ? "has-qr" : "")" id="qrThumb_@definition.Slug">
+                            @if (hasQr)
+                            {
+                                <img src="@Url.Content(row.QrImagePath)" alt="@Localization.L("QR Code")" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-qr-code"></i>
+                            }
+                        </div>
+
+                        <div>
+                            <label class="pay-upload @(hasQr ? "" : "attention")" for="qrFile_@definition.Slug">
+                                <i class="bi bi-upload"></i> @Localization.L("Upload Photo")
+                            </label>
+                            <input type="file"
+                                   class="d-none"
+                                   id="qrFile_@definition.Slug"
+                                   name="qrFile_@definition.Slug"
+                                   accept="image/*"
+                                   onchange="nwePreviewQr(this, '@definition.Slug')" />
+                            <div class="qr-file-name" id="qrName_@definition.Slug"></div>
+
+                            @if (hasQr)
+                            {
+                                <label class="pay-remove-check" title="@Localization.L("Remove current QR code")">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           id="removeQr_@definition.Slug"
+                                           name="removeQr_@definition.Slug"
+                                           value="true" />
+                                    @Localization.L("Remove current QR code")
+                                </label>
+                            }
+
+                            <div class="qr-required-msg" data-qr-msg hidden></div>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch pay-switch">
+                        <input class="form-check-input pay-switch-input"
+                               type="checkbox"
+                               role="switch"
+                               id="enabled_@definition.Slug"
+                               name="enabled_@definition.Slug"
+                               value="true"
+                               aria-label="@definition.Name"
+                               @Html.Raw(row.IsEnabled ? "checked=\"checked\"" : "") />
+                    </div>
+                </div>
+
+                @* Kept in the form so existing account details are never wiped on save. *@
+                <input type="hidden" name="accountName_@definition.Slug" value="@row.AccountName" />
+                <input type="hidden" name="accountNumber_@definition.Slug" value="@row.AccountNumber" />
+            </div>
+        }
+    </div>
+
+    <div class="pay-save-bar">
+        <div class="pay-save-count">
+            <i class="bi bi-credit-card-2-front me-1"></i>
+            <strong id="payEnabledCount">@enabledCount</strong> / @definitions.Length @Localization.L("Enabled methods")
+        </div>
+        <button type="submit" class="btn btn-pay-save text-white px-4 fw-semibold">
+            <i class="bi bi-check2-circle me-1"></i> @Localization.L("Save Changes")
+        </button>
+    </div>
+}
+
+<script>
+    function nweClearRowError(row) {
+        if (!row) return;
+        row.classList.remove('needs-qr');
+        var msg = row.querySelector('[data-qr-msg]');
+        if (msg) { msg.hidden = true; msg.textContent = ''; }
+    }
+
+    function nwePreviewQr(input, slug) {
+        if (!input || !input.files || !input.files[0]) return;
+
+        var thumb = document.getElementById('qrThumb_' + slug);
+        var name = document.getElementById('qrName_' + slug);
+        var upload = input.parentNode.querySelector('.pay-upload');
+
+        if (name) { name.textContent = input.files[0].name; }
+        if (upload) { upload.classList.remove('attention'); }
+        nweClearRowError(input.closest('.pay-method-row'));
+
+        if (thumb) {
+            thumb.classList.add('has-qr');
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                thumb.innerHTML = '<img src="' + e.target.result + '" alt="QR preview" />';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+
+        var remove = document.getElementById('removeQr_' + slug);
+        if (remove) { remove.checked = false; }
+    }
+
+    function nweUpdatePayCount() {
+        var total = document.querySelectorAll('.pay-switch-input:checked').length;
+        var count = document.getElementById('payEnabledCount');
+        if (count) { count.textContent = total; }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var qrMessage = '@System.Web.HttpUtility.JavaScriptStringEncode(Localization.L("{0} needs a QR code before it can be enabled."))';
+        var form = document.getElementById('paymentSettingsForm');
+
+        document.querySelectorAll('.pay-switch-input').forEach(function (toggle) {
+            toggle.addEventListener('change', function () {
+                var row = toggle.closest('.pay-method-row');
+                if (!row) return;
+
+                var on = toggle.checked;
+                row.classList.toggle('is-on', on);
+
+                var state = row.querySelector('.pay-state-text');
+                if (state) {
+                    state.textContent = on ? '@Localization.L("Enabled")' : '@Localization.L("Disabled")';
+                }
+
+                nweClearRowError(row);
+                nweUpdatePayCount();
+            });
+        });
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                var firstBad = null;
+
+                document.querySelectorAll('.pay-method-row').forEach(function (row) {
+                    var toggle = row.querySelector('.pay-switch-input');
+                    var thumb = row.querySelector('.qr-mini');
+                    var file = row.querySelector('input[type="file"]');
+                    var msg = row.querySelector('[data-qr-msg]');
+
+                    var hasQr = thumb && thumb.classList.contains('has-qr');
+                    var picked = file && file.files && file.files.length > 0;
+                    var missing = toggle && toggle.checked && !hasQr && !picked;
+
+                    row.classList.toggle('needs-qr', !!missing);
+
+                    if (msg) {
+                        if (missing) {
+                            var methodName = row.querySelector('.pay-method-title');
+                            msg.textContent = qrMessage.replace('{0}', methodName ? methodName.textContent : '');
+                            msg.hidden = false;
+                        } else {
+                            msg.hidden = true;
+                            msg.textContent = '';
+                        }
+                    }
+
+                    if (missing && !firstBad) { firstBad = row; }
+                });
+
+                if (firstBad) {
+                    e.preventDefault();
+                    firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+
+        nweUpdatePayCount();
+    });
+</script>

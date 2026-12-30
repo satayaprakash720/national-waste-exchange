@@ -1,0 +1,302 @@
+﻿@{
+    ViewBag.Title = Localization.L("About Us");
+    ViewBag.MetaTitle = "About National Waste Exchange | Connect Waste Producers and Recyclers";
+    ViewBag.MetaDescription = "Learn how National Waste Exchange helps businesses in Myanmar turn waste into value by connecting producers with recyclers and buyers.";
+}
+
+<style>
+    .ab-hero {
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        width: 99%;
+        padding: 16px 18px;
+        margin: 0 0 18px 0;
+        height: auto;
+        background: linear-gradient(135deg, #19352b 0%, #214c3a 55%, #286047 100%);
+        color: #fff;
+        box-shadow: 0 15px 40px rgba(25, 53, 43, 0.18);
+    }
+
+    .ab-hero::before,
+    .ab-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(72, 213, 151, 0.14);
+    }
+
+    .ab-hero::before { width: 260px; height: 260px; right: -80px; top: -100px; }
+    .ab-hero::after { width: 170px; height: 170px; left: -70px; bottom: -80px; background: rgba(255, 255, 255, 0.05); }
+
+    .ab-hero-content { position: relative; z-index: 2; width: 99%; max-width: none; padding: 0; margin: 0; }
+    .ab-badge {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #e4fff0; font-size: 13px; font-weight: 700;
+        padding: 4px 10px; border-radius: 50px; margin: 0 0 8px 0;
+        letter-spacing: 1px; text-transform: uppercase;
+    }
+    .ab-hero h1 { font-size: clamp(28px, 3.4vw, 46px); font-weight: 800; line-height: 1.25; margin: 0 0 6px 0; }
+    .ab-hero h1 .highlight { color: #48d597; }
+    .ab-hero p { color: #dcebe4; font-size: 16px; line-height: 1.7; max-width: none; margin: 0; }
+
+    /* Compact, modern cards */
+    .ab-card {
+        position: relative;
+        border: 1px solid #e3ebe6;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfefc 100%);
+        box-shadow: 0 5px 16px rgba(21, 55, 41, 0.06);
+        height: 100%;
+        padding: 16px 18px;
+        overflow: hidden;
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .ab-card::after {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 3px;
+        background: linear-gradient(180deg, #19a968, #8fe3b8);
+        opacity: 0;
+        transition: opacity .18s ease;
+    }
+    .ab-card:hover {
+        transform: translateY(-2px);
+        border-color: #c7e8d8;
+        box-shadow: 0 10px 24px rgba(21, 55, 41, 0.10);
+    }
+    .ab-card:hover::after { opacity: 1; }
+
+    .ab-icon {
+        width: 38px; height: 38px; border-radius: 10px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #e8f5e9; color: #149b61; font-size: 1.05rem; margin-bottom: 8px;
+    }
+
+    .ab-card h4,
+    .ab-card h5 { margin-bottom: 6px; color: #19352b; }
+    .ab-card h6 { margin-bottom: 4px; color: #19352b; }
+    .ab-card p { line-height: 1.6; color: #4a5a52; }
+
+    .ab-stat {
+        border-radius: 12px;
+        background: linear-gradient(135deg, #f1f8f4, #ffffff);
+        border: 1px solid #e3ebe6;
+        padding: 12px 10px;
+        text-align: center;
+        height: 100%;
+        transition: border-color .18s ease, transform .18s ease;
+    }
+    .ab-stat:hover { border-color: #c7e8d8; transform: translateY(-2px); }
+    .ab-stat .icon {
+        width: 30px; height: 30px; border-radius: 9px;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #e8f5e9; color: #149b61; font-size: .95rem;
+        margin-bottom: 6px;
+    }
+    .ab-stat .num { font-size: 1.7rem; font-weight: 800; color: #149b61; line-height: 1.2; }
+    .ab-stat .lbl { font-size: 13px; color: #607069; line-height: 1.4; }
+
+    .check-list li { margin-bottom: 6px; line-height: 1.6; color: #3c4d45; }
+    .check-list li:last-child { margin-bottom: 0; }
+    .check-list i { color: #19a968; margin-right: 6px; }
+
+    /* Compact section heading with soft divider lines */
+    .ab-section-title {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        font-size: 1.45rem; font-weight: 800; color: #19352b; margin-bottom: 14px;
+    }
+    .ab-section-title::before,
+    .ab-section-title::after {
+        content: ""; height: 1px; width: 42px; border-radius: 2px; background: #cfe6da;
+    }
+
+    .ab-cta {
+        border-radius: 16px;
+        padding: 24px 20px;
+        background: radial-gradient(circle at top right, rgba(255,255,255,.18), transparent 40%),
+                    linear-gradient(135deg, #19a968 0%, #0f8c54 100%);
+        color: #fff;
+        text-align: center;
+        box-shadow: 0 12px 28px rgba(25, 169, 104, 0.24);
+    }
+    .ab-cta h2 { font-size: 1.45rem; font-weight: 800; margin-bottom: 6px; }
+    .ab-cta p { margin-bottom: 14px !important; }
+    .ab-cta .btn { padding: 7px 16px; border-radius: 8px; }
+    .ab-cta .btn-light { background: #fff; color: #14532d; font-weight: 700; border: 0; }
+    .ab-cta .btn-outline-light:hover { background: #fff; color: #14532d; }
+</style>    
+
+<div class="container mt-2 mb-5">
+   
+
+    <!-- Hero -->
+    <!-- Hero -->
+    <section class="ab-hero">
+        <div class="ab-hero-content">
+            <div class="ab-badge">♻️ @Localization.L("Who We Are")</div>
+            <h1>
+                @Localization.L("Old materials")@(Localization.IsMy ? " " : ", ")<span class="highlight">@Localization.L("useful again.")</span>
+            </h1>
+            <p class="ab-hero-description">
+                @Localization.L("Waste Exchange is an online marketplace where factories, farms and workshops sell the materials they no longer need. Recyclers and manufacturers buy those materials instead of sourcing new raw material, so what would have been thrown away gets used again.")
+            </p>
+        </div>
+    </section>
+    <style>
+        .ab-hero .ab-hero-content {
+            width: 99%;
+            max-width: none;
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .ab-hero .ab-hero-description {
+            display: block;
+            width: 100%;
+            max-width: none !important;
+            font-size: clamp(14px, 1.2vw, 17px);
+            line-height: 1.8;
+            margin: 0 0 4px 0;
+            text-align: left;
+            overflow-wrap: break-word;
+            box-sizing: border-box;
+        }
+
+        @@media (max-width: 768px) {
+            .ab-hero .ab-hero-description {
+                font-size: 14px;
+                line-height: 1.8;
+            }
+        }
+    </style>
+
+
+    <!-- Mission & Vision -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="ab-card">
+                <div class="ab-icon"><i class="bi bi-bullseye"></i></div>
+                <h4 class="fw-bold" style="color:#19352b;">@Localization.L("Our Mission")</h4>
+                <p class="mb-0" style="color:#4a5a52;">
+                    @Localization.L("To make it easy for a producer to sell leftover material, and for a buyer to find it. Listings show the real quantity, price, photo and location, so both sides know exactly what they are agreeing to.")
+                </p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ab-card">
+                <div class="ab-icon"><i class="bi bi-eye"></i></div>
+                <h4 class="fw-bold" style="color:#19352b;">@Localization.L("Our Vision")</h4>
+                <p class="mb-0" style="color:#4a5a52;">
+                    @Localization.L("Less material going to landfill, and more small recyclers able to find affordable input close to where they work.")
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Impact stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="ab-stat">
+                <div class="icon"><i class="bi bi-clock-history"></i></div>
+                <div class="num">24/7</div>
+                <div class="lbl">@Localization.L("Open marketplace")</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ab-stat">
+                <div class="icon"><i class="bi bi-gift"></i></div>
+                <div class="num">100%</div>
+                <div class="lbl">@Localization.L("Free to join")</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ab-stat">
+                <div class="icon"><i class="bi bi-geo-alt"></i></div>
+                <div class="num">@Localization.L("Realtime")</div>
+                <div class="lbl">@Localization.L("Nearby maps") &amp; @Localization.L("distance")</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ab-stat">
+                <div class="icon"><i class="bi bi-patch-check"></i></div>
+                <div class="num">@Localization.L("Verified")</div>
+                <div class="lbl">@Localization.L("Business profiles") &amp; @Localization.L("listings")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it works -->
+    <h3 class="ab-section-title">@Localization.L("How the platform works")</h3>
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="ab-card">
+                <div class="ab-icon"><i class="bi bi-building"></i></div>
+                <h5 class="fw-bold">@Localization.L("For Producers") &amp; @Localization.L("Sellers")</h5>
+                <p class="text-muted small mb-2">@Localization.L("Sell leftover material instead of paying to dispose of it.")</p>
+                <ul class="list-unstyled check-list mb-0">
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Post a listing with the material, quantity, price and photo")</li>
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Add your real business location so nearby buyers can find you")</li>
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Accept requests, confirm payment and mark delivery as done")</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ab-card">
+                <div class="ab-icon"><i class="bi bi-arrow-repeat"></i></div>
+                <h5 class="fw-bold">@Localization.L("For Recyclers") &amp; @Localization.L("Buyers")</h5>
+                <p class="text-muted small mb-2">@Localization.L("Buy low-cost raw material instead of new stock.")</p>
+                <ul class="list-unstyled check-list mb-0">
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Search by material, category or keyword")</li>
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Check the seller's business details before you buy")</li>
+                    <li><i class="bi bi-check-circle-fill"></i>@Localization.L("Request or buy, then follow the order through to delivery")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Why we do it -->
+    <div class="mb-4">
+        <h3 class="ab-section-title">@Localization.L("Why this matters")</h3>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="ab-card">
+                    <div class="ab-icon"><i class="bi bi-globe-asia-australia"></i></div>
+                    <h6 class="fw-bold">@Localization.L("Less landfill")</h6>
+                    <p class="mb-0 text-muted">@Localization.L("Materials that would be dumped get bought and used instead.")</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ab-card">
+                    <div class="ab-icon"><i class="bi bi-currency-dollar"></i></div>
+                    <h6 class="fw-bold">@Localization.L("Fair price")</h6>
+                    <p class="mb-0 text-muted">@Localization.L("Producers earn from their leftovers, and buyers pay less than new stock.")</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ab-card">
+                    <div class="ab-icon"><i class="bi bi-people"></i></div>
+                    <h6 class="fw-bold">@Localization.L("Direct contact")</h6>
+                    <p class="mb-0 text-muted">@Localization.L("Buyer and seller deal with each other, without a middleman.")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="ab-cta">
+        <h2 class="mb-2">@Localization.L("Ready to start trading")?</h2>
+        <p class="mb-4">@Localization.L("Create a free account and post your first listing, or browse what is available now.")</p>
+        <a href="@Url.Action("Register", "Account")" class="btn btn-light px-4 me-2 mb-2">
+            <i class="bi bi-person-plus me-1"></i> @Localization.L("Create an account")
+        </a>
+        <a href="@Url.Action("Index", "Home")" class="btn btn-outline-light px-4 mb-2">
+            <i class="bi bi-box-seam me-1"></i> @Localization.L("Go to marketplace")
+        </a>
+    </div>
+
+</div>

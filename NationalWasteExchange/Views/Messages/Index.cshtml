@@ -1,0 +1,128 @@
+﻿@model IEnumerable<NationalWasteExchange.ViewModels.MessageThreadItem>
+
+@{
+    ViewBag.Title = Localization.L("Messages");
+    var role = Session["Role"] != null ? Session["Role"].ToString() : "";
+    if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    }
+    else if (string.Equals(role, "Producer", StringComparison.OrdinalIgnoreCase)
+             || string.Equals(role, "Home", StringComparison.OrdinalIgnoreCase))
+    {
+        Layout = "~/Views/Shared/_WasteProducerLayout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Views/Shared/_RecyclerLayout.cshtml";
+    }
+}
+
+<style>
+    .thread-row {
+        border: 1px solid #e4ece8;
+        border-radius: 12px;
+        background: #ffffff;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .thread-row:hover { border-color: #bcd9ca; box-shadow: 0 4px 14px rgba(20, 52, 39, .06); }
+    .thread-avatar {
+        width: 44px; height: 44px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #e8f7ef; color: #146c43; font-weight: 700; flex: 0 0 auto;
+    }
+    .thread-subject { font-weight: 700; color: #17251f; }
+    .thread-preview { color: #6b7a73; font-size: .86rem; }
+    .thread-time { color: #7b8882; font-size: .78rem; }
+    .thread-type {
+        display: inline-flex; align-items: center;
+        padding: .18rem .55rem; border-radius: 999px;
+        font-size: .65rem; font-weight: 700; letter-spacing: .35px;
+        text-transform: uppercase; white-space: nowrap;
+    }
+    .thread-type-support { background: #fff4e5; color: #9a5b00; }
+    .thread-type-order { background: #e8f1ff; color: #1d4ed8; }
+    .thread-type-listing { background: #eef7e8; color: #3f7a1f; }
+    .thread-type-direct { background: #eef2f0; color: #55645d; }
+</style>
+
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@Localization.L("Messages")</h3>
+        <p class="text-muted mb-0">@Localization.L("Private conversations about listings and orders.")</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="@Url.Action("New", "Messages")" class="btn btn-success">
+            <i class="bi bi-chat-dots me-1"></i>@Localization.L("New message")
+        </a>
+        @if (!string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            <a href="@Url.Action("Contact", "Home")" class="btn btn-outline-success">
+                <i class="bi bi-headset me-1"></i>@Localization.L("Message Admin")
+            </a>
+        }
+        else
+        {
+            using (Html.BeginForm("DeleteAllConversations", "Messages", FormMethod.Post,
+                new { onsubmit = "return confirm('" + Localization.L("This permanently deletes every conversation and contact inquiry. Continue?") + "');", @class = "d-inline" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-trash me-1"></i>@Localization.L("Delete all conversations")
+                </button>
+            }
+        }
+    </div>
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var thread in Model)
+        {
+            <a href="@Url.Action("Thread", "Messages", new { id = thread.ThreadId })"
+               class="thread-row p-3 text-decoration-none d-flex align-items-center gap-3">
+                <span class="thread-avatar">@(string.IsNullOrEmpty(thread.OtherUserName) ? "?" : thread.OtherUserName.Substring(0, 1).ToUpperInvariant())</span>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <div class="thread-subject text-truncate">@thread.OtherUserName</div>
+                            <span class="thread-type thread-type-@((thread.ConversationType ?? "Direct").ToLowerInvariant())">
+                                @Localization.L(thread.ConversationType ?? "Direct")
+                            </span>
+                        </div>
+                        <span class="thread-time text-nowrap">@thread.LastMessageAt.ToString("yyyy-MM-dd HH:mm")</span>
+                    </div>
+                    <div class="small text-muted text-truncate">
+                        @thread.Subject
+                        @if (!string.IsNullOrEmpty(thread.ListingTitle))
+                        {
+                            <span> &middot; @thread.ListingTitle</span>
+                        }
+                    </div>
+                    <div class="thread-preview text-truncate mt-1">@thread.LastMessagePreview</div>
+                </div>
+                @if (thread.UnreadCount > 0)
+                {
+                    <span class="badge rounded-pill bg-danger">@thread.UnreadCount</span>
+                }
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-chat-square-text d-block mb-2" style="font-size: 28px;"></i>
+            @Localization.L("No conversations yet.")
+            <div class="mt-3">
+                <a href="@Url.Action("New", "Messages")" class="btn btn-sm btn-success">
+                    <i class="bi bi-chat-dots me-1"></i>@Localization.L("New message")
+                </a>
+            </div>
+        </div>
+    </div>
+}
+
